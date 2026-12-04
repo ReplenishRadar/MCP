@@ -1,7 +1,5 @@
 # @replenishradar/mcp-server
 
-[![smithery badge](https://smithery.ai/badge/pro/replenishradar)](https://smithery.ai/servers/pro/replenishradar)
-
 Connect AI agents to live [ReplenishRadar](https://replenishradar.com) inventory data. Works with Claude Desktop, OpenClaw, and any MCP-compatible client.
 
 ## Setup
@@ -72,9 +70,9 @@ evaluating agent to the wrong conclusion about a real outage.
 ## Available Tools
 
 <!-- generated:tools:start -->
-53 tools. Generated from `tools.manifest.json`; do not edit by hand.
+56 tools. Generated from `tools.manifest.json`; do not edit by hand.
 
-### Read (33)
+### Read (34)
 
 Standard includes limited read API access. Growth adds diagnosis/status read tools.
 
@@ -113,8 +111,9 @@ Standard includes limited read API access. Growth adds diagnosis/status read too
 | `rr_search_knowledge` | Search the ReplenishRadar knowledge base for product features, best practices, and inventory management concepts: the answers the seller's live data does not hold. |
 | `rr_evaluate_fit` | Check whether ReplenishRadar fits a seller from a few facts about their business, and get a fit verdict. |
 | `rr_submit_feedback` | Sends feedback the user has agreed to pass on to the ReplenishRadar product team, on the user's behalf. |
+| `rr_list_keep_back_rules` | List the keep-back rules a store has set: how many units, or how many days of the location's own sales, a location holds back before transfers and purchase orders may draw on its stock. |
 
-### Basic write (Standard tier and up) (12)
+### Basic write (Standard tier and up) (14)
 
 Safe, low-blast-radius writes - no money or stock mutation.
 
@@ -132,6 +131,8 @@ Safe, low-blast-radius writes - no money or stock mutation.
 | `rr_acknowledge_alert` | Acknowledge an open alert. |
 | `rr_save_memory_entry` | Save a small JSON object under a namespace and key, for an agent to read back later. |
 | `rr_delete_memory_entry` | Delete one saved memory entry by namespace and key. |
+| `rr_set_keep_back_rule` | Save a keep-back rule: hold back units, days of the location's own sales, or both at one location, so transfers and purchase orders leave that stock in place. |
+| `rr_remove_keep_back_rule` | Remove a keep-back rule so the location stops holding that stock back. |
 
 ### Sensitive write (Growth tier and up) (8)
 
