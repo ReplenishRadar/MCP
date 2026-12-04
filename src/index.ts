@@ -65,6 +65,14 @@ const TOOLS: ToolDefinition[] = [
         "cursor": {
           "type": "string",
           "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        },
+        "detail": {
+          "type": "string",
+          "enum": [
+            "summary",
+            "full"
+          ],
+          "description": "\"summary\" (default) leaves heavy fields out of each row; \"full\" returns every field."
         }
       },
       "required": []
@@ -110,6 +118,14 @@ const TOOLS: ToolDefinition[] = [
           "type": "integer",
           "minimum": 0,
           "description": "Deprecated: rows to skip. Use cursor; it stays correct while rows change."
+        },
+        "detail": {
+          "type": "string",
+          "enum": [
+            "summary",
+            "full"
+          ],
+          "description": "\"summary\" (default) leaves heavy fields out of each row; \"full\" returns every field."
         }
       },
       "required": []
@@ -291,6 +307,14 @@ const TOOLS: ToolDefinition[] = [
         "cursor": {
           "type": "string",
           "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        },
+        "detail": {
+          "type": "string",
+          "enum": [
+            "summary",
+            "full"
+          ],
+          "description": "\"summary\" (default) leaves heavy fields out of each row; \"full\" returns every field."
         }
       },
       "required": []
@@ -397,6 +421,14 @@ const TOOLS: ToolDefinition[] = [
         "cursor": {
           "type": "string",
           "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        },
+        "detail": {
+          "type": "string",
+          "enum": [
+            "summary",
+            "full"
+          ],
+          "description": "\"summary\" (default) leaves heavy fields out of each row; \"full\" returns every field."
         }
       },
       "required": []
@@ -447,7 +479,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_get_demand_forecast",
-    "description": "Get demand forecast for a SKU including predicted demand, seasonal factors, and the item's forecast track record: whether its forecast has historically beaten a naive same-as-last-week baseline, or whether there is too little scored history to judge. seasonal_profile on the first page gives the 12-month seasonal curve behind the forecast's seasonal_index, which level supplied it (item, family, supplier or store), how it is graded, and the coverage window with the dates the index averages over. SKU is required.",
+    "description": "Get demand forecast for a SKU including predicted demand, seasonal factors, and the item's forecast track record: whether its forecast has historically beaten a naive same-as-last-week baseline, or whether there is too little scored history to judge. seasonal_profile on the first page gives the 12-month seasonal curve behind the forecast's seasonal_index, which level supplied it (item, family, supplier or store), how it is graded, and the coverage window with the dates the index averages over. planned_order is the quantity the PO planner suggests ordering for the product (use planned_order.qty; reorder_qty and suggested_order_qty on representative_forecast are one location's own sizing, not the order). SKU is required.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -558,6 +590,14 @@ const TOOLS: ToolDefinition[] = [
         "cursor": {
           "type": "string",
           "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        },
+        "detail": {
+          "type": "string",
+          "enum": [
+            "summary",
+            "full"
+          ],
+          "description": "\"summary\" (default) leaves heavy fields out of each row; \"full\" returns every field."
         }
       },
       "required": []
@@ -1232,6 +1272,46 @@ const TOOLS: ToolDefinition[] = [
       "openWorldHint": false,
       "destructiveHint": false,
       "idempotentHint": false
+    }
+  },
+  {
+    "name": "rr_list_keep_back_rules",
+    "description": "List the keep-back rules a store has set: how many units, or how many days of the location's own sales, a location holds back before transfers and purchase orders may draw on its stock. A location-wide rule has no sku and covers every product there; a product rule replaces the location-wide rule for that product, and an exempt product rule means that product is not held back at all. Each rule says whether it is active or not_read (with the reason, such as an inactive location), and a days rule at a location with no sales of its own keeps nothing (days_basis no_own_sales). Filter by location or sku.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "location_id": {
+          "type": "string",
+          "description": "The location's id, from rr_get_inventory_position. Use this or location_name."
+        },
+        "location_name": {
+          "type": "string",
+          "description": "The location's name as the store shows it. Matches active and inactive locations; if two share a name, pass location_id instead."
+        },
+        "sku": {
+          "type": "string",
+          "description": "Only the rule for this product, as typed on the rule."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 100,
+          "description": "Rows per page (default 100, max 500)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Keep-back rules",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
     }
   },
   {
@@ -1937,6 +2017,80 @@ const TOOLS: ToolDefinition[] = [
       "destructiveHint": true,
       "idempotentHint": true
     }
+  },
+  {
+    "name": "rr_set_keep_back_rule",
+    "description": "Save a keep-back rule: hold back units, days of the location's own sales, or both at one location, so transfers and purchase orders leave that stock in place. A rule keeps back whichever is more of the two terms. Saving replaces the whole rule, so a term left out or null is cleared. Without sku the rule covers every product at the location. With sku it covers that product and replaces the location-wide rule for it; set exempt true with no terms to exempt the product from the location-wide rule. The product may be named by its SKU, a listing SKU or an alias. Saving changes no stock and does not recalculate suggestions: waiting transfer suggestions sized under the old rule must be recalculated before they can be accepted, and the result says how many. Needs the manager role and a plan with transfers.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "location_id": {
+          "type": "string",
+          "description": "The location's id, from rr_get_inventory_position. Use this or location_name."
+        },
+        "location_name": {
+          "type": "string",
+          "description": "The location's name as the store shows it. Matches active and inactive locations; if two share a name, pass location_id instead."
+        },
+        "sku": {
+          "type": "string",
+          "description": "The product this rule is for. Leave out for a location-wide rule."
+        },
+        "protected_units": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "description": "Units to keep back of each product. Leave out or null for no units term."
+        },
+        "protected_days_cover": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 365,
+          "description": "Days of this location's own sales to keep back. Leave out or null for no days term. A location that sells nothing itself keeps nothing under a days term."
+        },
+        "exempt": {
+          "type": "boolean",
+          "description": "True to exempt the sku from the location-wide rule (no terms allowed). Only with sku."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Save keep-back rule",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_remove_keep_back_rule",
+    "description": "Remove a keep-back rule so the location stops holding that stock back. Without sku it removes the location-wide rule and leaves product rules in place; with sku it removes that product's rule (or its exemption), and the product falls back to the location-wide rule. Removing a rule that does not exist succeeds and changes nothing. Waiting transfer suggestions that were sized under a larger rule are not changed. Needs the manager role. Below the Standard plan this tool is not available; a rule can still be removed from the ReplenishRadar app.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "location_id": {
+          "type": "string",
+          "description": "The location's id, from rr_get_inventory_position. Use this or location_name."
+        },
+        "location_name": {
+          "type": "string",
+          "description": "The location's name as the store shows it. Matches active and inactive locations; if two share a name, pass location_id instead."
+        },
+        "sku": {
+          "type": "string",
+          "description": "The product whose rule to remove. Leave out for the location-wide rule."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Remove keep-back rule",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
   }
 ];
 
@@ -1964,7 +2118,7 @@ async function callApi(toolName: string, input: Record<string, unknown>): Promis
 
 async function main() {
   const server = new Server(
-    { name: 'replenishradar', version: '1.3.1' },
+    { name: 'replenishradar', version: '1.4.0' },
     { capabilities: { tools: {} } },
   );
 

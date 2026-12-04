@@ -54,8 +54,8 @@ expect(registry.repository?.url === expectedRepository,
   `registry repository is ${registry.repository?.url}`);
 expect(manifest.server?.serverInfo?.repository === expectedRepository,
   `manifest server repository is ${manifest.server?.serverInfo?.repository}`);
-expect(manifest.smithery?.repository === expectedRepository,
-  `manifest Smithery repository is ${manifest.smithery?.repository}`);
+expect(manifest.listing?.repository === expectedRepository,
+  `manifest listing repository is ${manifest.listing?.repository}`);
 // The count is read from the manifest, never restated here, so a new tool cannot leave a stale literal.
 expect(manifest.tools?.length > 0, 'manifest has no tools');
 expect((registry.description ?? '').match(/\((\d+) tools[,)]/)?.[1] === String(manifest.tools.length),
