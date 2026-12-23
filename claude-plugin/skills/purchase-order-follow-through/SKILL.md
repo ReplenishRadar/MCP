@@ -1,6 +1,6 @@
 ---
 name: purchase-order-follow-through
-description: Review, update, approve and send purchase orders in ReplenishRadar. Use when the seller asks about open or late purchase orders, what is on a PO, whether a supplier got an order, wants to add a note, change a draft, request approval, send an order to a supplier, record a proforma invoice, cancel an order, or import orders from a spreadsheet.
+description: Review, update, approve and send purchase orders in ReplenishRadar. Use when the seller asks about open or late purchase orders, what is on a PO, whether a supplier got an order, wants the order or a quote request as a file for the supplier, wants to add a note, change a draft, request approval, send an order to a supplier, record a proforma invoice, cancel an order, or import orders from a spreadsheet.
 ---
 
 # Purchase order follow-through
@@ -10,10 +10,18 @@ Purchase orders move draft, approved, sent, then confirmed or proforma-received,
 ## Reading orders
 
 - List: `rr_list_purchase_orders`, filtered by `status` (for example `draft,sent`) or `vendor_id`, or `search` on part of a PO number.
-- One order: `rr_get_purchase_order` with the PO number (for example `PO-1042`) or id. Lines come in pages; follow `cursor` until `has_more` is false before totalling anything.
+- One order: `rr_get_purchase_order` with the PO number (for example `PO-1042`) or id. Lines come in pages; follow `cursor` until `has_more` is false before totalling anything. Name a line by its `full_name`, which includes the variant.
 - Context: `rr_list_purchase_order_notes` and `rr_list_purchase_order_documents` for what has been said and attached.
 
 `supplier_delivery_status` says whether the supplier received the order email: `emailed` means delivered, `queued` means waiting for the supplier's quiet hours, `unknown` means it could not be confirmed, `failed` means it did not go, null means never emailed.
+
+## Getting a file for the supplier
+
+`rr_get_purchase_order_pdf` returns a link that downloads a PDF for one hour. Nothing is sent to the supplier: give the seller the link.
+
+- To ask for a price, use `document_type` `quote_request`. It is titled as a request for quote and never shows the seller's costs. Notes are left out, because a note can mention a price: read them before passing `include_notes` true.
+- For an approved order, use `document_type` `purchase_order`. A draft is refused; offer approval or a quote request instead.
+- Say what the file shows from `prices_included` and `notes_included`. If `lines_without_cost` is above zero, tell the seller those lines print at 0.00 before they pass the file on.
 
 ## Changing orders
 

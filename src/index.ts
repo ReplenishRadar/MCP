@@ -174,21 +174,42 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_get_purchase_order_pdf",
-    "description": "Find where to open a purchase order as a PDF. Returns the PO number and the address in ReplenishRadar that renders the PDF, not the file itself.",
+    "description": "Get a purchase order, or a request for quote, as a PDF for the supplier. Returns a download link that works for one hour; nothing is sent to the supplier. A quote_request is titled as one and never shows costs. prices_included, notes_included and payment_terms_included say what the file shows; lines_without_cost counts lines shown at 0.00 because the order has no cost for them.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "po_id": {
           "type": "string",
           "description": "The purchase order id or its PO number, for example REV-PO-002."
+        },
+        "document_type": {
+          "type": "string",
+          "enum": [
+            "purchase_order",
+            "quote_request"
+          ],
+          "description": "purchase_order: the order itself, once approved. quote_request: asks the supplier for a quote, before the order is sent."
+        },
+        "include_prices": {
+          "type": "boolean",
+          "description": "Show unit costs and totals. Default true; never on a quote_request."
+        },
+        "include_notes": {
+          "type": "boolean",
+          "description": "Print the order's notes. Default true, but false for a quote_request, because notes can mention your costs."
+        },
+        "include_payment_terms": {
+          "type": "boolean",
+          "description": "Print the payment terms. Default true."
         }
       },
       "required": [
-        "po_id"
+        "po_id",
+        "document_type"
       ]
     },
     "annotations": {
-      "title": "Purchase order PDF link",
+      "title": "Purchase order or quote request PDF",
       "readOnlyHint": true,
       "openWorldHint": false,
       "destructiveHint": false,
@@ -1192,6 +1213,16 @@ const TOOLS: ToolDefinition[] = [
           ],
           "description": "How much the agent will do: read only, prepare drafts, or act."
         },
+        "monthly_order_lines": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Sales line items in the busiest recent month (one per SKU/store/day). Plans cap these; without it the recommended plan is conditional."
+        },
+        "team_size": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many people will sign in. Plans cap users; without it the recommended plan is conditional."
+        },
         "answers": {
           "type": "object",
           "description": "The same answers as one object, instead of the fields above. Any other question from the public agent-intake survey may be included."
@@ -1379,7 +1410,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_import_purchase_orders",
-    "description": "Import open and historical purchase orders from a CSV export (the way in for a seller moving from another inventory tool). One row per line item, grouped by po_number; column names from common inventory tools' exports are recognized automatically. Records received quantities as a snapshot only - it NEVER moves stock. Idempotent on po_number (re-running the same file is safe). preview defaults to true: it validates and returns what would import without writing; pass preview=false to actually import. Returns per-PO counts, warnings, and errors.",
+    "description": "Import open and historical purchase orders from a CSV export (the way in for a seller moving from another inventory tool). One row per line item, grouped by po_number; column names from common inventory tools' exports are recognized automatically. Records received quantities as a snapshot only - it NEVER moves stock. Idempotent on po_number (re-running the same file is safe). preview defaults to true: it validates and returns what would import without writing; pass preview=false to actually import. An order already in RR is never changed: if its lines differ from the file it is reported as exists_differs (in exceptions and on its row) and not written. Returns every per-PO error (error_count is the total), warnings (warning_count), exists_differs_count, column_mapping and exceptions. A preview adds incoming_impact, history, matching, currencies, zero_cost_lines and excluded_lines.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1854,7 +1885,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_set_stock_at_location",
-    "description": "Set the on-hand quantity of one SKU at one manual location to an absolute number, replacing the stored count. Read the current position first and confirm the number with the user: a sale recorded since the last count is overwritten. System and inactive locations are refused, and so is stock a live collection holds.",
+    "description": "Set the on-hand quantity of one SKU at one manual location to an absolute number, replacing the stored count. Read the current position first and confirm the number with the user: a sale recorded since the last count is overwritten. System and inactive locations are refused, and so is stock a live collection holds. For counting a shelf or a whole location, point the seller to Stock counts in the app (Standard plan and up): counters scan by phone, a manager reviews the differences, and approval updates ReplenishRadar and, at a Shopify location, Shopify.",
     "inputSchema": {
       "type": "object",
       "properties": {

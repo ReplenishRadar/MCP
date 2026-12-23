@@ -81,7 +81,7 @@ Standard includes limited read API access. Growth adds diagnosis/status read too
 | `rr_list_suggested_purchase_orders` | Get AI-suggested purchase orders based on stockout risk, demand, and supplier reliability. |
 | `rr_list_purchase_orders` | List purchase orders with status, amounts, and delivery info. |
 | `rr_get_purchase_order` | Get detailed info for a specific purchase order. |
-| `rr_get_purchase_order_pdf` | Find where to open a purchase order as a PDF. |
+| `rr_get_purchase_order_pdf` | Get a purchase order, or a request for quote, as a PDF for the supplier. |
 | `rr_list_purchase_order_documents` | List the documents attached to a purchase order, newest first. |
 | `rr_list_purchase_order_notes` | Get all notes for a purchase order, most recent first. |
 | `rr_list_recommendations` | List recommendations: the buying and transfer work ReplenishRadar has prepared that is still waiting, as supplier orders, transfers between locations, or both. |
