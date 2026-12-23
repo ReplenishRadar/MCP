@@ -9,6 +9,10 @@ Sets how many units of a product are on hand at a location the seller manages by
 
 Setting a count overwrites the stored number. It is the one change in this plugin that can lose information, so the steps below are not optional.
 
+## Counting a shelf or a whole location
+
+When the seller wants to count many products, count a shelf, or do a stocktake or cycle count, point them to **Stock counts** in the ReplenishRadar app instead of setting numbers here one by one. There, counters scan with a phone camera or scanner, a manager reviews each difference before anything changes, and approving sets the counted quantities in ReplenishRadar and, at a Shopify location, in Shopify. This plugin has no tool that starts or approves a count. Use the steps below for a single correction the seller states.
+
 ## Setting a count
 
 1. **Read the current position.** Call `rr_get_inventory_position` with the `sku`. Find the row for the location the seller named and note what is stored there now.
