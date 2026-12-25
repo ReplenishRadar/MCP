@@ -182,7 +182,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_get_purchase_order_pdf",
-    "description": "Get a purchase order, or a request for quote, as a PDF for the supplier. Returns a download link that works for one hour; nothing is sent to the supplier. A quote_request is titled as one and never shows costs. prices_included, notes_included and payment_terms_included say what the file shows; lines_without_cost counts lines shown at 0.00 because the order has no cost for them.",
+    "description": "Get a purchase order, or a request for quote, as a PDF or a spreadsheet for the supplier. Returns a download link that works for one hour; nothing is sent to the supplier. A quote_request is titled as one and never shows costs. prices_included, notes_included and payment_terms_included say what the file shows; lines_without_cost counts lines shown at 0.00 because the order has no cost for them.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -197,6 +197,14 @@ const TOOLS: ToolDefinition[] = [
             "quote_request"
           ],
           "description": "purchase_order: the order itself, once approved. quote_request: asks the supplier for a quote, before the order is sent."
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "pdf",
+            "xlsx"
+          ],
+          "description": "pdf (the default) to read or print. xlsx is a spreadsheet the supplier types into: on a quote_request it has a blank cell beside each product for what the supplier would charge."
         },
         "include_prices": {
           "type": "boolean",
@@ -217,7 +225,7 @@ const TOOLS: ToolDefinition[] = [
       ]
     },
     "annotations": {
-      "title": "Purchase order or quote request PDF",
+      "title": "Purchase order or quote request file",
       "readOnlyHint": true,
       "openWorldHint": false,
       "destructiveHint": false,
@@ -259,8 +267,36 @@ const TOOLS: ToolDefinition[] = [
     }
   },
   {
+    "name": "rr_get_purchase_order_document",
+    "description": "A link that downloads one file attached to a purchase order, working for one hour. Take the document_id from rr_list_purchase_order_documents. added_by says whether the buyer or the supplier added it. Needs a connection that includes costs, because a file can show prices.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "po_id": {
+          "type": "string",
+          "description": "The purchase order id or its PO number, for example REV-PO-002."
+        },
+        "document_id": {
+          "type": "string",
+          "description": "The document's id, from rr_list_purchase_order_documents."
+        }
+      },
+      "required": [
+        "po_id",
+        "document_id"
+      ]
+    },
+    "annotations": {
+      "title": "Open order document",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
     "name": "rr_get_purchase_order_progress",
-    "description": "Where a purchase order is after it was sent: whether the supplier opened and answered it, production and shipping dates, each shipment's carrier and tracking number, units received and still to come, and the arrival date. arrival.source says whether arrival.date is from a shipment or the order, or delivered when it has landed and nobody has received it; supplier_proposed_date is a different date the supplier asked for and nobody has accepted. past_order_date is measured on the order's own date, so a shipment can still be on its way.",
+    "description": "Where a purchase order is after it was sent: whether the supplier opened and answered it, production and shipping dates, each shipment's carrier and tracking number, units received and still to come, and the arrival date. arrival.source says whether arrival.date is from a shipment or the order, or delivered when it has landed and nobody has received it; supplier_proposed_date is a different date the supplier asked for and nobody has accepted. past_order_date is measured on the order's own date, so a shipment can still be on its way. prepared_receipt says whether a receipt prepared for a person is still waiting.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -282,8 +318,42 @@ const TOOLS: ToolDefinition[] = [
     }
   },
   {
+    "name": "rr_list_purchase_order_changes",
+    "description": "List what changed on one purchase order, newest first: when, who did it, which assistant or connection it came through, and each field before and after (notes, supplier, destination, delivery date, and each line's quantity, name and cost). Use it to answer who changed an order or where something on it came from. earlier_version_kept false means the order was edited but its earlier version was not saved, so what changed is not known. Costs are left out for a connection that does not include them, and cost_changes_hidden counts them.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "po_id": {
+          "type": "string",
+          "description": "The purchase order id or its PO number, for example REV-PO-002"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 25,
+          "description": "Rows per page (default 25, max 100)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        }
+      },
+      "required": [
+        "po_id"
+      ]
+    },
+    "annotations": {
+      "title": "What changed on an order",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
     "name": "rr_get_purchase_order_payments",
-    "description": "What a purchase order owes and what was paid: goods, freight and duty, payments, supplier invoices, and whether a payment can be recorded now. payment.blocked_reason is order_status, nothing_owed, invoice_match_required (a deposit is still allowed) or could_not_check. remaining_is_complete is false when charges in another currency are left out of the balance. Needs a connection that includes costs.",
+    "description": "What a purchase order owes and what was paid: goods, freight and duty, payments, supplier invoices, and whether a payment can be recorded now. payment.blocked_reason is order_status, nothing_owed, invoice_match_required (a deposit is still allowed) or could_not_check. remaining_is_complete is false when charges in another currency are left out of the balance. supplier_credit.available is money the supplier owes that could be used on the order, also before it is sent; supplier_credit.overpaid_by is money paid beyond what the order owes. Needs a connection that includes costs.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -298,6 +368,40 @@ const TOOLS: ToolDefinition[] = [
     },
     "annotations": {
       "title": "What an order owes",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_list_supplier_credits",
+    "description": "List what a supplier owes the seller, newest first: each credit's amount, what is left, why, and the orders it was used on. owed is the total left in each currency over every credit. Credits of suppliers merged with this one are included. Needs a connection that includes costs.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "vendor_id": {
+          "type": "string",
+          "description": "The supplier's id, from rr_list_suppliers."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50,
+          "description": "Rows per page (default 50, max 200)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        }
+      },
+      "required": [
+        "vendor_id"
+      ]
+    },
+    "annotations": {
+      "title": "What a supplier owes",
       "readOnlyHint": true,
       "openWorldHint": false,
       "destructiveHint": false,
@@ -1075,6 +1179,106 @@ const TOOLS: ToolDefinition[] = [
     }
   },
   {
+    "name": "rr_get_connection_access",
+    "description": "Say which ReplenishRadar store account this connection or API key is for, and what it may do: whether it can make changes, whether it can see costs and revenue, and for what it cannot, the reason. reason is plan, permission (not turned on for this connection), role, billing, stopped (the store turned off changes by assistants) or not_open. Use it when a tool or a cost you expect is missing, or to tell the user which account they are looking at.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    },
+    "annotations": {
+      "title": "Account and permissions",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_list_assistant_changes",
+    "description": "List what assistants changed in this store, newest first: API keys, ChatGPT and Claude connections, and the app's own assistant. Each row says which record, before and after, when, which assistant and who connected it. Use it to answer what an assistant did or who changed something. It does not list changes people made in the app, except putting one of these back. Cost and contact fields are left out; a note is shown as it was typed. The first page also names the assistants that made changes; pass one's assistant_id to see only its changes. A change made while you page may show only when you start again from the first page. A row with can_undo can be tried with rr_undo_assistant_change.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "assistant_id": {
+          "type": "string",
+          "description": "Only this assistant's changes: an assistant_id from an earlier answer"
+        },
+        "kind": {
+          "type": "string",
+          "description": "Only one kind of change, for example stock_set, order_created, order_edited, order_cancelled or recommendation_dismissed"
+        },
+        "days": {
+          "type": "integer",
+          "description": "How many days back (default 30, at most 365)",
+          "default": 30
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50,
+          "description": "Rows per page (default 50, max 200)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "What assistants changed",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_list_whats_new",
+    "description": "List what is new in this store since a time, oldest first: alerts and recommendations that opened, syncs that failed, supplier replies, and changes assistants made. Use it to follow a store without reading every list again: keep next_since from the last page and pass it as since next time, and nothing is missed or repeated. Each event says what happened, when, its status now and which tool reads it in full. An alert or a recommendation that was closed and opened again is new again. Events show about two minutes after they happen. left_out names any kind this connection may not read. It shows no costs.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "since": {
+          "type": "string",
+          "description": "A time such as 2026-12-24T08:00:00Z, or next_since from an earlier answer (default 24 hours ago, at most 30 days ago)"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "alert_opened",
+            "assistant_changed",
+            "recommendation_opened",
+            "supplier_replied",
+            "sync_failed"
+          ],
+          "description": "Only one kind of event"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50,
+          "description": "Rows per page (default 50, max 200)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "What is new",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
     "name": "rr_get_recent_activity",
     "description": "Summarize the last N days of org activity (default 7, max 30). Returns counts only - alerts created/resolved, POs created/received, sync runs total/failed, and a one-word headline (sync_health_degraded / alert_storm / receiving_active / normal / quiet_week). No monetary fields. It answers 'what should I focus on today?' and 'what happened this week?' in one call.",
     "inputSchema": {
@@ -1435,7 +1639,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_create_purchase_order",
-    "description": "Create a draft purchase order for a supplier. The order is always a draft: an agent cannot create an approved or sent order. Approval is requested with rr_request_purchase_order_approval, and an order must be approved before it can be sent. Given action_id, the new order is linked to that recommendation unless it is already linked to an order that is not cancelled or dismissed. Returns the new order and its items_added count. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless that order is gone; change the notes to order the same twice.",
+    "description": "Create a draft purchase order for a supplier. The order is always a draft: an agent cannot create an approved or sent order. Approval is requested with rr_request_purchase_order_approval, and an order must be approved before it can be sent. Given action_id, the new order is linked to that recommendation unless it is already linked to an order that is not cancelled or dismissed. Returns the new order and its items_added count. With preview true it saves nothing and returns the order as it would be. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless that order is gone; change the notes to order the same twice.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1484,6 +1688,10 @@ const TOOLS: ToolDefinition[] = [
         "action_id": {
           "type": "string",
           "description": "Optional recommendation UUID to link to the draft PO."
+        },
+        "preview": {
+          "type": "boolean",
+          "description": "True to see the order as it would be saved, with its costs, total and warnings, or the reason it would be refused. Nothing is saved. Default false, which creates the draft."
         }
       },
       "required": [
@@ -1686,7 +1894,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_send_purchase_order",
-    "description": "Send an approved PO: marks it sent (status='sent', sent_at=now) and emails the supplier the PO packet at the supplier's contact on file. Will fail if status is not 'approved' - use rr_request_purchase_order_approval first. The response's delivery and supplier_delivery_status say what happened to the email, one of six values: pending (being sent), emailed, partial (some recipients only), queued (will send after the recipient's quiet hours), unknown (could not confirm, check with the supplier before resending) or failed. Calling it again on a sent PO sends nothing. To email an already-sent PO's supplier again, pass resend: true: a failed email, or the recipients a partial one missed, are sent again; when the supplier may already have it (emailed or unknown) nothing is sent unless confirm_possible_duplicate is also true, so check with the user first; while queued or pending a resend is refused. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the supplier email did not go out.",
+    "description": "Send an approved PO: marks it sent (status='sent', sent_at=now) and emails the supplier the PO packet at the supplier's contact on file. Will fail if status is not 'approved' - use rr_request_purchase_order_approval first. The response's delivery and supplier_delivery_status say what happened to the email, one of six values: pending (being sent), emailed, partial (some recipients only), queued (will send after the recipient's quiet hours), unknown (could not confirm, check with the supplier before resending) or failed. Calling it again on a sent PO sends nothing. To email an already-sent PO's supplier again, pass resend: true: a failed email, or the recipients a partial one missed, are sent again; when the supplier may already have it (emailed or unknown) nothing is sent unless confirm_possible_duplicate is also true, so check with the user first; while queued or pending a resend is refused. message_to_supplier puts the seller's own words at the top of that email: show them the exact text first. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the supplier email did not go out.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1705,6 +1913,11 @@ const TOOLS: ToolDefinition[] = [
         "confirm_possible_duplicate": {
           "type": "boolean",
           "description": "With resend: true, send even though the supplier may already have this order (delivery emailed, partial or unknown). Only after the user has confirmed it."
+        },
+        "message_to_supplier": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Plain text the supplier reads first, in place of the standard sentence; line breaks are kept. On a resend, leave it out to repeat the last email's words, or send an empty string for the standard sentence."
         }
       },
       "required": [
@@ -1862,6 +2075,106 @@ const TOOLS: ToolDefinition[] = [
     }
   },
   {
+    "name": "rr_record_supplier_credit",
+    "description": "Record money a supplier owes the seller, for example after a short delivery, to use on a later order. It moves no money and tells nobody. When the seller paid more on an order than it now owes, name the order in about_po_id with from_overpayment true: the overpayment then moves from that order to the credit. A credit of the same amount already recorded for the supplier is refused until the seller says it is another one. Needs a connection that includes costs. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless that credit was voided.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "vendor_id": {
+          "type": "string",
+          "description": "The supplier's id, from rr_list_suppliers."
+        },
+        "amount": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "What the supplier owes, at most two decimals."
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Why they owe it, in the seller's words."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Three letters, such as USD. Left out, the currency of the order in about_po_id, or the supplier's own."
+        },
+        "credited_on": {
+          "type": "string",
+          "description": "The day of the credit, YYYY-MM-DD. Today when left out."
+        },
+        "about_po_id": {
+          "type": "string",
+          "description": "The purchase order it is about: its id or its PO number. A label only, unless from_overpayment is true."
+        },
+        "from_overpayment": {
+          "type": "boolean",
+          "description": "True when the credit is money paid beyond what about_po_id owes. overpaid_by in rr_get_purchase_order_payments is the most that can move."
+        },
+        "not_a_repeat_of": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "description": "Only after the seller confirms this is another credit of the same amount: the ids of the ones already recorded."
+        }
+      },
+      "required": [
+        "vendor_id",
+        "amount",
+        "reason"
+      ]
+    },
+    "annotations": {
+      "title": "Record supplier credit",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false
+    }
+  },
+  {
+    "name": "rr_use_supplier_credit",
+    "description": "Take a supplier credit off what a sent purchase order owes. The order must be with the same supplier, in the same currency. It moves no money and tells nobody, so the seller still tells the supplier to deduct it. More of a credit that is already on the order is refused until the seller says so. Needs a connection that includes costs. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless it was taken off the order.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "po_id": {
+          "type": "string",
+          "description": "The purchase order id or its PO number, for example REV-PO-002."
+        },
+        "credit_id": {
+          "type": "string",
+          "description": "The credit's id, from rr_list_supplier_credits or supplier_credit in rr_get_purchase_order_payments."
+        },
+        "amount": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "How much of it to use. As much as fits both when left out."
+        },
+        "not_a_repeat_of": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "description": "Only after the seller confirms using more of the same credit on this order: the ids of the uses already on it."
+        }
+      },
+      "required": [
+        "po_id",
+        "credit_id"
+      ]
+    },
+    "annotations": {
+      "title": "Use supplier credit",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false
+    }
+  },
+  {
     "name": "rr_enter_supplier_invoice",
     "description": "Enter a supplier's invoice for a purchase order and see whether it matches what was ordered and received. Send the invoice's own quantities and unit costs, not the order's. differences lists each line that does not match and why; a manager approves a mismatch in ReplenishRadar, never here. The same invoice number again returns the one on file. Needs a connection that includes costs. A repeat answers with the invoice on file and its match as it is now.",
     "inputSchema": {
@@ -2008,6 +2321,219 @@ const TOOLS: ToolDefinition[] = [
     }
   },
   {
+    "name": "rr_prepare_purchase_order_receipt",
+    "description": "Prepare the receipt of a delivered purchase order for a person to check and confirm in ReplenishRadar. No stock changes until they do. Send the units that arrived per line; lines left out are prepared at zero (open_lines_left_out). Preparing again replaces the one waiting. Give the seller the review_url. A repeat answers with the receipt already waiting (already_waiting) and changes nothing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "po_id": {
+          "type": "string",
+          "description": "The purchase order id or its PO number, for example REV-PO-002."
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "description": "What arrived, one row per order line.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "line_id": {
+                "type": "string",
+                "description": "The order line's id, from rr_get_purchase_order. Needed when a SKU is on more than one line."
+              },
+              "sku": {
+                "type": "string",
+                "description": "The SKU, when line_id is not given."
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Units that arrived in this condition."
+              },
+              "condition": {
+                "type": "string",
+                "enum": [
+                  "good",
+                  "damaged",
+                  "qc_hold"
+                ],
+                "description": "good (the default) adds to stock; damaged and qc_hold do not."
+              },
+              "condition_note": {
+                "type": "string",
+                "description": "What is wrong with damaged or held units."
+              },
+              "expiration_date": {
+                "type": "string",
+                "description": "YYYY-MM-DD, for units that expire."
+              },
+              "lot_code": {
+                "type": "string",
+                "description": "The manufacturer's lot code."
+              }
+            },
+            "required": [
+              "quantity"
+            ]
+          }
+        },
+        "location": {
+          "type": "string",
+          "description": "Where it arrived: a location's name or id. The order's destination when left out."
+        },
+        "note": {
+          "type": "string",
+          "description": "A note to keep with the receipt."
+        },
+        "not_a_repeat_of": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "description": "Only after the seller confirms this is another delivery of the same units: the ids the refusal named."
+        }
+      },
+      "required": [
+        "po_id",
+        "lines"
+      ]
+    },
+    "annotations": {
+      "title": "Prepare order receipt",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false
+    }
+  },
+  {
+    "name": "rr_get_purchase_order_upload_link",
+    "description": "Get a one-time address that attaches one file to a purchase order: send the file there as the body within 15 minutes, with the headers in the answer. Nothing is attached until then. If you cannot send files, give the seller order_url. PDF, Excel, Word, CSV, JPG or PNG, up to 25 MB. The file is not emailed to the supplier.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "po_id": {
+          "type": "string",
+          "description": "The purchase order id or its PO number, for example REV-PO-002."
+        },
+        "document_type": {
+          "type": "string",
+          "description": "What the file is.",
+          "enum": [
+            "awb",
+            "bol",
+            "commercial_invoice",
+            "inspection_report",
+            "invoice",
+            "other",
+            "packing_list",
+            "po",
+            "receipt"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "description": "The file's name with its extension, for example labels.pdf."
+        },
+        "description": {
+          "type": "string",
+          "description": "A short note about the file, at most 500 characters."
+        }
+      },
+      "required": [
+        "po_id",
+        "document_type",
+        "filename"
+      ]
+    },
+    "annotations": {
+      "title": "Get order upload link",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false
+    }
+  },
+  {
+    "name": "rr_create_supplier_link",
+    "description": "Make a private link a supplier opens to answer one purchase order without signing in. Nobody is emailed: give the link to the user to send. On a draft the page asks for a quote and never shows costs; on an approved or sent order the supplier confirms it or proposes changes. asks_for_a_quote says which. An identical repeat within 10 minutes returns the same link (already_made).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "po_id": {
+          "type": "string",
+          "description": "The purchase order id or its PO number, for example REV-PO-002."
+        },
+        "response_due_at": {
+          "type": "string",
+          "description": "When the answer is due: YYYY-MM-DD or a date and time. Shown to the supplier."
+        },
+        "expires_in_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30,
+          "description": "How many days the link works. Default 30."
+        },
+        "include_prices": {
+          "type": "boolean",
+          "description": "Show the order's unit costs once it is approved. Default true; never on a request for quote, and never for a connection without costs."
+        },
+        "include_notes": {
+          "type": "boolean",
+          "description": "Show the order's notes. Default true, but false on a draft, because notes can mention costs."
+        },
+        "include_payment_terms": {
+          "type": "boolean",
+          "description": "Show the payment terms. Default true."
+        }
+      },
+      "required": [
+        "po_id"
+      ]
+    },
+    "annotations": {
+      "title": "Make a link for the supplier",
+      "readOnlyHint": false,
+      "openWorldHint": true,
+      "destructiveHint": false,
+      "idempotentHint": false
+    }
+  },
+  {
+    "name": "rr_read_supplier_quote",
+    "description": "Read the quote spreadsheet a supplier filled in, once it is attached to the order (rr_get_purchase_order_upload_link attaches one). Without save it changes nothing: it answers with each line's price, the freight, lead time and currency, the rows it could not read (problems) and the lines with no price (unpriced). With save true it becomes the supplier's reply, for a person to accept in ReplenishRadar; the order does not change. If a save is refused because a reply is already waiting, it may be the one you saved: check rr_list_supplier_replies. Works on a draft or approved order, with the spreadsheet rr_get_purchase_order_pdf makes. Needs a connection that includes costs.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "po_id": {
+          "type": "string",
+          "description": "The purchase order id or its PO number, for example REV-PO-002."
+        },
+        "document_id": {
+          "type": "string",
+          "description": "The attached file's id, from rr_list_purchase_order_documents."
+        },
+        "save": {
+          "type": "boolean",
+          "description": "True records it as the supplier's reply. Default false. Ask the user after showing them what the file says."
+        }
+      },
+      "required": [
+        "po_id",
+        "document_id"
+      ]
+    },
+    "annotations": {
+      "title": "Read a supplier's filled-in quote",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false
+    }
+  },
+  {
     "name": "rr_add_recommendation_note",
     "description": "Add a note to a recommendation: context the seller wants kept on the recommendation itself rather than on a purchase order. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing.",
     "inputSchema": {
@@ -2036,8 +2562,31 @@ const TOOLS: ToolDefinition[] = [
     }
   },
   {
+    "name": "rr_undo_assistant_change",
+    "description": "Put back one change an assistant made: a stock count (stock_set), a dismissed alert, or a dismissed or closed recommendation. Read rr_list_assistant_changes first and pass the id of a row whose can_undo is true. Undoing a count takes back that count's own difference and keeps units received or shipped since. It is refused, with the reason, when the stock was counted, confirmed or synced again since, or when the alert or the recommendation changed since or can no longer be acted on. Undoing a stock count needs what setting stock needs. Other kinds of change have no undo.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "change_id": {
+          "type": "integer",
+          "description": "The id of the change, from rr_list_assistant_changes (required)."
+        }
+      },
+      "required": [
+        "change_id"
+      ]
+    },
+    "annotations": {
+      "title": "Undo an assistant's change",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
     "name": "rr_dismiss_recommendation",
-    "description": "Dismiss a recommendation when the seller decides no buyer work is needed. Records an action event and removes it from active action queues.",
+    "description": "Dismiss a recommendation when the seller decides no buyer work is needed. Records an action event and removes it from active action queues. It comes back when a later plan still finds the need, as it does in the app.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2251,7 +2800,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_set_stock_at_location",
-    "description": "Set the on-hand quantity of one SKU at one manual location to an absolute number, replacing the stored count. Read the current position first and confirm the number with the user: a sale recorded since the last count is overwritten. System and inactive locations are refused, and so is stock a live collection holds. For counting a shelf or a whole location, point the seller to Stock counts in the app (Standard plan and up): counters scan by phone, a manager reviews the differences, and approval updates ReplenishRadar and, at a Shopify location, Shopify. An identical repeat within a minute returns the first result (already_done). An answer that an earlier change has not finished means this quantity was NOT applied: resend it after the wait it names.",
+    "description": "Set the on-hand quantity of one SKU at one manual location to an absolute number, replacing the stored count. Call it with preview true first and confirm the number with the user: a sale recorded since the last count is overwritten. System and inactive locations are refused, and so is stock a live collection holds. For counting a shelf or a whole location, point the seller to Stock counts in the app (Standard plan and up): counters scan by phone, a manager reviews the differences, and approval updates ReplenishRadar and, at a Shopify location, Shopify. An identical repeat within a minute returns the first result (already_done). An answer that an earlier change has not finished means this quantity was NOT applied: resend it after the wait it names.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2271,6 +2820,10 @@ const TOOLS: ToolDefinition[] = [
           "type": "integer",
           "minimum": 0,
           "description": "The new on-hand quantity, 0 or more."
+        },
+        "preview": {
+          "type": "boolean",
+          "description": "True to see the stored count now and what it would become, or the reason the set would be refused. Nothing is saved. Default false, which sets the stock."
         }
       },
       "required": [
@@ -2307,6 +2860,29 @@ const TOOLS: ToolDefinition[] = [
     },
     "annotations": {
       "title": "Acknowledge alert",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_dismiss_alert",
+    "description": "Dismiss an open alert the seller has dealt with or does not want to see. It stays away until it gets worse, or its cause goes away and comes back. To mark an alert as seen and keep it, use rr_acknowledge_alert. A resolved alert is refused. rr_undo_assistant_change brings a dismissed alert back.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "alert_id": {
+          "type": "string",
+          "description": "Alert UUID (required)."
+        }
+      },
+      "required": [
+        "alert_id"
+      ]
+    },
+    "annotations": {
+      "title": "Dismiss alert",
       "readOnlyHint": false,
       "openWorldHint": false,
       "destructiveHint": true,
@@ -2576,7 +3152,7 @@ async function callApi(toolName: string, input: Record<string, unknown>): Promis
 
 async function main() {
   const server = new Server(
-    { name: 'replenishradar', version: '1.7.0' },
+    { name: 'replenishradar', version: '1.14.0' },
     { capabilities: { tools: {} } },
   );
 

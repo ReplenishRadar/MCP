@@ -70,9 +70,9 @@ evaluating agent to the wrong conclusion about a real outage.
 ## Available Tools
 
 <!-- generated:tools:start -->
-63 tools. Generated from `tools.manifest.json`; do not edit by hand.
+77 tools. Generated from `tools.manifest.json`; do not edit by hand.
 
-### Read (37)
+### Read (43)
 
 Standard includes limited read API access. Growth adds diagnosis/status read tools.
 
@@ -81,10 +81,13 @@ Standard includes limited read API access. Growth adds diagnosis/status read too
 | `rr_list_suggested_purchase_orders` | Get AI-suggested purchase orders based on stockout risk, demand, and supplier reliability. |
 | `rr_list_purchase_orders` | List purchase orders with status, amounts, and delivery info. |
 | `rr_get_purchase_order` | Get detailed info for a specific purchase order. |
-| `rr_get_purchase_order_pdf` | Get a purchase order, or a request for quote, as a PDF for the supplier. |
+| `rr_get_purchase_order_pdf` | Get a purchase order, or a request for quote, as a PDF or a spreadsheet for the supplier. |
 | `rr_list_supplier_replies` | What the supplier answered on a purchase order, newest first: confirmed, wants changes, or cannot supply. |
+| `rr_get_purchase_order_document` | A link that downloads one file attached to a purchase order, working for one hour. |
 | `rr_get_purchase_order_progress` | Where a purchase order is after it was sent: whether the supplier opened and answered it, production and shipping dates, each shipment's carrier and tracking number, units received and still to come, and the arrival date. |
+| `rr_list_purchase_order_changes` | List what changed on one purchase order, newest first: when, who did it, which assistant or connection it came through, and each field before and after (notes, supplier, destination, delivery date, and each line's quantity, name and cost). |
 | `rr_get_purchase_order_payments` | What a purchase order owes and what was paid: goods, freight and duty, payments, supplier invoices, and whether a payment can be recorded now. |
+| `rr_list_supplier_credits` | List what a supplier owes the seller, newest first: each credit's amount, what is left, why, and the orders it was used on. |
 | `rr_list_purchase_order_documents` | List the documents attached to a purchase order, newest first. |
 | `rr_list_purchase_order_notes` | Get all notes for a purchase order, most recent first. |
 | `rr_list_recommendations` | List recommendations: the buying and transfer work ReplenishRadar has prepared that is still waiting, as supplier orders, transfers between locations, or both. |
@@ -107,6 +110,9 @@ Standard includes limited read API access. Growth adds diagnosis/status read too
 | `rr_get_store_health` | Diagnose each connected store's health. |
 | `rr_get_data_freshness` | Get per-dimension freshness status (sync, positions, demand, risk, recommendations) with staleness thresholds and a primary_concern summary. |
 | `rr_get_setup_status` | Check onboarding milestones and compute the next setup step. |
+| `rr_get_connection_access` | Say which ReplenishRadar store account this connection or API key is for, and what it may do: whether it can make changes, whether it can see costs and revenue, and for what it cannot, the reason. |
+| `rr_list_assistant_changes` | List what assistants changed in this store, newest first: API keys, ChatGPT and Claude connections, and the app's own assistant. |
+| `rr_list_whats_new` | List what is new in this store since a time, oldest first: alerts and recommendations that opened, syncs that failed, supplier replies, and changes assistants made. |
 | `rr_get_recent_activity` | Summarize the last N days of org activity (default 7, max 30). |
 | `rr_list_alerts` | Get active alerts (stockout warnings, sync failures, anomalies). |
 | `rr_get_memory_entry` | Read one saved memory entry by namespace and key. |
@@ -116,7 +122,7 @@ Standard includes limited read API access. Growth adds diagnosis/status read too
 | `rr_submit_feedback` | Sends feedback the user has agreed to pass on to the ReplenishRadar product team, on the user's behalf. |
 | `rr_list_keep_back_rules` | List the keep-back rules a store has set: how many units, or how many days of the location's own sales, a location holds back before transfers and purchase orders may draw on its stock. |
 
-### Basic write (Standard tier and up) (15)
+### Basic write (Standard tier and up) (19)
 
 Safe, low-blast-radius writes - no money or stock mutation.
 
@@ -125,20 +131,24 @@ Safe, low-blast-radius writes - no money or stock mutation.
 | `rr_add_purchase_order_note` | Add a note to a purchase order: context the seller wants kept on the order record (e.g., 'supplier confirmed lead time'). |
 | `rr_request_purchase_order_approval` | Ask a manager to approve a draft/review PO. |
 | `rr_record_proforma_invoice` | Record a supplier's proforma invoice (PI) on a purchase order: its number, date, total and payment terms. |
+| `rr_prepare_purchase_order_receipt` | Prepare the receipt of a delivered purchase order for a person to check and confirm in ReplenishRadar. |
+| `rr_get_purchase_order_upload_link` | Get a one-time address that attaches one file to a purchase order: send the file there as the body within 15 minutes, with the headers in the answer. |
 | `rr_add_recommendation_note` | Add a note to a recommendation: context the seller wants kept on the recommendation itself rather than on a purchase order. |
+| `rr_undo_assistant_change` | Put back one change an assistant made: a stock count (stock_set), a dismissed alert, or a dismissed or closed recommendation. |
 | `rr_dismiss_recommendation` | Dismiss a recommendation when the seller decides no buyer work is needed. |
 | `rr_preview_recommendation` | Preview a recommendation before acting on it: its kind, status, products, supplier and locations, and its current updated_at. |
 | `rr_create_draft_from_recommendation` | Turn a recommendation into its draft purchase order or draft transfer, for a person to review. |
 | `rr_close_recommendation` | Close a recommendation with a reason when no purchase order or transfer is needed, for example because the stock was bought another way. |
 | `rr_retry_recommendation_draft` | Try again to turn a recommendation into its draft purchase order or draft transfer after an earlier attempt was blocked or failed. |
 | `rr_acknowledge_alert` | Acknowledge an open alert. |
+| `rr_dismiss_alert` | Dismiss an open alert the seller has dealt with or does not want to see. |
 | `rr_save_memory_entry` | Save a small JSON object under a namespace and key, for an agent to read back later. |
 | `rr_delete_memory_entry` | Delete one saved memory entry by namespace and key. |
 | `rr_set_keep_back_rule` | Save a keep-back rule: hold back units, days of the location's own sales, or both at one location, so transfers and purchase orders leave that stock in place. |
 | `rr_remove_keep_back_rule` | Remove a keep-back rule so the location stops holding that stock back. |
 | `rr_rename_products` | Rename one or many products in ReplenishRadar, with a preview and an undo. |
 
-### Sensitive write (Growth tier and up) (11)
+### Sensitive write (Growth tier and up) (15)
 
 Money / stock mutation.
 
@@ -150,8 +160,12 @@ Money / stock mutation.
 | `rr_send_purchase_order` | Send an approved PO: marks it sent (status='sent', sent_at=now) and emails the supplier the PO packet at the supplier's contact on file. |
 | `rr_cancel_purchase_order` | Cancel a PO (status='cancelled'). |
 | `rr_record_purchase_order_payment` | Record a payment the seller has already made to a supplier for a purchase order: a deposit, a balance or the full amount. |
+| `rr_record_supplier_credit` | Record money a supplier owes the seller, for example after a short delivery, to use on a later order. |
+| `rr_use_supplier_credit` | Take a supplier credit off what a sent purchase order owes. |
 | `rr_enter_supplier_invoice` | Enter a supplier's invoice for a purchase order and see whether it matches what was ordered and received. |
 | `rr_add_purchase_order_charge` | Add a charge to a purchase order beside its goods, such as freight or duty, and spread it over the lines. |
+| `rr_create_supplier_link` | Make a private link a supplier opens to answer one purchase order without signing in. |
+| `rr_read_supplier_quote` | Read the quote spreadsheet a supplier filled in, once it is attached to the order (rr_get_purchase_order_upload_link attaches one). |
 | `rr_create_location` | Create a manual stocking location: a warehouse, 3PL, FBA, WFS, in-transit or inbound location, with an optional address. |
 | `rr_set_stock_at_location` | Set the on-hand quantity of one SKU at one manual location to an absolute number, replacing the stored count. |
 | `rr_trigger_sync` | Trigger an inventory sync for a connected Shopify or Amazon store. |

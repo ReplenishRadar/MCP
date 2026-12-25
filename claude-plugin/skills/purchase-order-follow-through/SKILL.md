@@ -1,6 +1,6 @@
 ---
 name: purchase-order-follow-through
-description: Review, update, approve and send purchase orders in ReplenishRadar. Use when the seller asks about open or late purchase orders, what is on a PO, whether a supplier got or answered an order, where an order is or when it arrives, what is still owed on it, which orders wait for approval, wants the order or a quote request as a file for the supplier, wants to add a note, change a draft, request approval, send an order to a supplier, record a proforma invoice, a payment, a supplier invoice or a freight or duty charge, cancel an order, or import orders from a spreadsheet.
+description: Review, update, approve and send purchase orders in ReplenishRadar. Use when the seller asks about open or late purchase orders, what is on a PO, whether a supplier got or answered an order, where an order is or when it arrives, what is still owed on it, which orders wait for approval, wants the order or a quote request as a file for the supplier, wants to add a note, change a draft, request approval, send an order to a supplier, record a proforma invoice, a payment, a supplier invoice, a freight or duty charge or a credit the supplier owes, cancel an order, or import orders from a spreadsheet.
 ---
 
 # Purchase order follow-through
@@ -11,10 +11,24 @@ Purchase orders move draft, approved, sent, then confirmed or proforma-received,
 
 - List: `rr_list_purchase_orders`, filtered by `status` (for example `draft,sent`) or `vendor_id`, or `search` on part of a PO number.
 - One order: `rr_get_purchase_order` with the PO number (for example `PO-1042`) or id. Lines come in pages; follow `cursor` until `has_more` is false before totalling anything. Name a line by its `full_name`, which includes the variant. A line with `same_name_skus` reads the same as those other products: tell the seller which SKU this one is, and offer to give the line a name of its own before the order goes out.
+- Who changed an order, and what it said before: `rr_list_purchase_order_changes`. `assistant` null means none was recorded, not that no assistant was used. If `earlier_version_kept` is false, say that what changed then is not known.
 - Orders waiting on someone: `rr_list_purchase_orders` with `waiting_on` `your_answer_to_supplier` (the supplier replied and nobody has answered) or `approval` (`can_approve` names who may approve).
 - Context: `rr_list_purchase_order_notes` and `rr_list_purchase_order_documents` for what has been said and attached.
 
 `supplier_delivery_status` says whether the supplier received the order email: `emailed` means delivered, `queued` means waiting for the supplier's quiet hours, `unknown` means it could not be confirmed, `failed` means it did not go, null means never emailed.
+
+## Getting prices from a supplier
+
+An order the supplier does not have yet can go out for a quote in two ways. Neither emails anyone; the seller passes it on.
+
+- **A link**: `rr_create_supplier_link`. The supplier opens a page and types prices there. On a draft it asks for a quote and never shows the seller's costs. Say that anyone who has the link can open it.
+- **A spreadsheet**: `rr_get_purchase_order_pdf` with `document_type` `quote_request` and `format` `xlsx`.
+
+When the spreadsheet comes back filled in, attach it to the order with `rr_get_purchase_order_upload_link` (type `other`), or ask the seller to upload it on the order's Supplier Response tab, which reads it there. Once it is attached:
+
+1. Find its id with `rr_list_purchase_order_documents`, then call `rr_read_supplier_quote` without `save`.
+2. Read the seller the prices and every row under `problems`. Never fill in a price for a row it could not read. `unpriced` names the lines left blank.
+3. Only when they agree, call it again with `save` true. The order has not changed yet: they accept the reply in ReplenishRadar, on the order's Supplier Response tab.
 
 ## After an order is sent
 
@@ -25,11 +39,16 @@ Purchase orders move draft, approved, sent, then confirmed or proforma-received,
 
 ## Getting a file for the supplier
 
-`rr_get_purchase_order_pdf` returns a link that downloads a PDF for one hour. Nothing is sent to the supplier: give the seller the link.
+`rr_get_purchase_order_pdf` returns a link that downloads a PDF, or a spreadsheet with `format` `xlsx`, for one hour. Nothing is sent to the supplier: give the seller the link.
 
 - To ask for a price, use `document_type` `quote_request`. It is titled as a request for quote and never shows the seller's costs. Notes are left out, because a note can mention a price: read them before passing `include_notes` true.
 - For an approved order, use `document_type` `purchase_order`. A draft is refused; offer approval or a quote request instead.
 - Say what the file shows from `prices_included` and `notes_included`. If `lines_without_cost` is above zero, tell the seller those lines print at 0.00 before they pass the file on.
+
+## Files attached to an order
+
+- Open one: `rr_list_purchase_order_documents` for the ids, then `rr_get_purchase_order_document`. The link downloads the file and works for an hour. If `added_by` is supplier and the file shows bank details, tell the seller to confirm them with the supplier before paying.
+- Attach one, such as label files: `rr_get_purchase_order_upload_link` with the file's name. If you can run commands and have the file, run the `example` with its path. Otherwise give the seller the `order_url` and say which file to add on the Documents tab. The file is not emailed to the supplier.
 
 ## Changing orders
 
@@ -44,6 +63,8 @@ Before any change, show the seller exactly what will change and get a yes.
 | Send to the supplier | `rr_send_purchase_order` | See below. |
 | Record the supplier's proforma invoice | `rr_record_proforma_invoice` | Only with details the seller gives you. Send only the fields you have. |
 | Record a payment, enter the supplier's invoice, add freight or duty | `rr_record_purchase_order_payment`, `rr_enter_supplier_invoice`, `rr_add_purchase_order_charge` | See Money on an order. |
+| Record money a supplier owes, or use it on an order | `rr_record_supplier_credit`, `rr_use_supplier_credit` | `rr_list_supplier_credits` shows what is owed. See Money on an order. |
+| Receive a delivery | `rr_prepare_purchase_order_receipt` | Prepares the receipt; the seller confirms it in ReplenishRadar. See Receiving a delivery. |
 | Cancel | `rr_cancel_purchase_order` | Cannot be undone here. Received orders cannot be cancelled. |
 | Import orders from a spreadsheet | `rr_import_purchase_orders` | Run with `preview` true first and show the result; import with `preview` false only after the seller agrees. |
 
@@ -61,9 +82,23 @@ If the order was set to send itself, a change stops that: tell the seller it now
 These need a connection that includes costs. Read `rr_get_purchase_order_payments` first: it says what is owed, what was paid and what holds a payment back.
 
 - **A payment** records money the seller has already sent. It moves none. The supplier is emailed only with `notify_supplier` true, so ask first. A balance or full payment can wait for a matched invoice; a deposit never does.
+- **Money the supplier owes** shows as `supplier_credit`. When `supplier_credit.available` is above zero, tell the seller before they pay the whole amount, and offer `rr_use_supplier_credit` once the order is sent. When `supplier_credit.overpaid_by` is above zero, offer to record it with `rr_record_supplier_credit`, `about_po_id` and `from_overpayment` true. A credit for anything else, such as a short delivery, is recorded with the seller's own amount and reason. Neither tool tells the supplier: the seller asks them to deduct it.
 - **An invoice** is entered with the quantities and unit costs printed on it, never copied from the order: copying hides the mismatch the check is for. Read `differences` to the seller. A manager approves a mismatch in ReplenishRadar.
 - **A charge** (freight, duty, insurance and so on) raises what the order owes and each unit's landed cost. It is added once the order has left draft, and removed only in ReplenishRadar.
 - **"Nothing was recorded: a payment of the same amount is already on this order."** Ask the seller whether this is another one. Only if they say yes, call again with the ids it names added to `not_a_repeat_of`.
+
+## Receiving a delivery
+
+Claude never adds the stock. It prepares the receipt, and a person confirms it.
+
+1. Read the order with `rr_get_purchase_order`, every page, for the line ids and what is still open.
+2. Ask what arrived, line by line, and whether any units are damaged. Never fill in the ordered quantity for a line the seller did not count.
+3. Call `rr_prepare_purchase_order_receipt` with those lines. Say how many open lines were left out (`open_lines_left_out`): they start at zero.
+4. Give the seller the `review_url`, and say that no stock has changed yet.
+
+One line holds one condition. When some units of a line are damaged, prepare the good ones, and the damaged ones once those are confirmed. `prepared_receipt` on `rr_get_purchase_order_progress` says whether the receipt is still waiting, confirmed, discarded or out of date.
+
+If it says the same delivery was already prepared, ask the seller whether this is another delivery. Only if they say yes, call again with the ids it names in `not_a_repeat_of`.
 
 ## Sending to a supplier
 
@@ -71,8 +106,9 @@ Sending emails a person outside ReplenishRadar and cannot be recalled.
 
 1. Read the order with `rr_get_purchase_order`. It must be approved. If it is a draft, offer `rr_request_purchase_order_approval` instead.
 2. Show the seller the supplier, the lines and quantities, and ask them to confirm sending.
-3. Call `rr_send_purchase_order` with the `po_id`. Report `supplier_delivery_status`.
-4. To email an already-sent order again, pass `resend` true. If the status was `emailed`, `partial` or `unknown`, the supplier may already have it: ask the seller before also passing `confirm_possible_duplicate` true.
+3. If the seller wants to say something to the supplier, draft it, show them the exact text, and pass it as `message_to_supplier`. It takes the place of the email's opening sentence.
+4. Call `rr_send_purchase_order` with the `po_id`. Report `supplier_delivery_status`.
+5. To email an already-sent order again, pass `resend` true. If the status was `emailed`, `partial` or `unknown`, the supplier may already have it: ask the seller before also passing `confirm_possible_duplicate` true. A resend repeats the last email's words unless you pass new ones.
 
 ## When something is refused
 
