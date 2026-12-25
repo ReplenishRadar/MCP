@@ -9,15 +9,16 @@ Answers "can I trust these numbers?" and, for a new account, "what do I do next?
 
 ## Steps
 
-1. Call `rr_get_setup_status`. If `next_step` is not `done`, tell the seller the one next step in plain words:
+1. If the seller asks which account this is, or a tool or a cost they expect is missing, call `rr_get_connection_access` and pass on its reason.
+2. Call `rr_get_setup_status`. If `next_step` is not `done`, tell the seller the one next step in plain words:
    - `connect_store`: connect a Shopify or Amazon store in ReplenishRadar.
    - `wait_for_sync`: the first import is still running; figures fill in as it finishes.
    - `add_supplier`: add a supplier so reorder suggestions can be grouped and timed.
    - `run_first_forecast`: the first forecast has not run yet.
    - `review_first_suggested_po`: the first suggested order is ready to review.
-2. Call `rr_get_store_health`. Each store has a diagnosis: `healthy`, `stale`, `sync_paused`, `pending_setup`, `error` or `disconnected`, with hours since its last sync.
-3. Call `rr_get_data_freshness` for how current stock, demand, risk and recommendations are against their thresholds.
-4. If something failed, call `rr_get_sync_status` for the recent sync runs and how each ended.
+3. Call `rr_get_store_health`. Each store has a diagnosis: `healthy`, `stale`, `sync_paused`, `pending_setup`, `error` or `disconnected`, with hours since its last sync.
+4. Call `rr_get_data_freshness` for how current stock, demand, risk and recommendations are against their thresholds.
+5. If something failed, call `rr_get_sync_status` for the recent sync runs and how each ended.
 
 ## The answer
 

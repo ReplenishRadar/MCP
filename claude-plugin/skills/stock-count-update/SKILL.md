@@ -15,12 +15,22 @@ When the seller wants to count many products, count a shelf, or do a stocktake o
 
 ## Setting a count
 
-1. **Read the current position.** Call `rr_get_inventory_position` with the `sku`. Find the row for the location the seller named and note what is stored there now.
+1. **See the change first.** Call `rr_set_stock_at_location` with the `sku`, the location, the new `quantity` and `preview` true. It saves nothing and gives the count stored now and what it would become, or the reason it would be refused.
 2. **Show the change and wait for a yes.** Say it in one line: "Warehouse A has 140 of BLUE-MUG-12 on record. Set it to 96?" A sale recorded since the seller counted can be lost when the number is overwritten, so if the count is not from today, say so and ask whether the number is still right.
-3. **Set it.** Call `rr_set_stock_at_location` with the `sku`, the `quantity` and either the `location_id` or the `location_name`. The quantity is the new total on hand, not an amount to add or remove.
+3. **Set it.** Call `rr_set_stock_at_location` with the `sku`, the `quantity` and either the `location_id` or the `location_name`. Leave `preview` out this time. The quantity is the new total on hand, not an amount to add or remove.
 4. **Confirm from the source.** Call `rr_get_inventory_position` again and report the stored number.
 
 For several products, repeat the steps for each one. Show the whole list of changes once, get one yes, then set them one at a time and report any that were refused.
+
+## Undoing a count an assistant set
+
+When the seller says a number an assistant set was wrong and wants the old one back, undo it instead of setting a figure by hand:
+
+1. Call `rr_list_assistant_changes` with `kind` `stock_set` and find the row. Its `can_undo` must be true.
+2. Say what will happen and wait for a yes. The undo takes back that count's own difference, so units received or shipped since are kept.
+3. Call `rr_undo_assistant_change` with the row's `id` as `change_id`, and report the number it returns.
+
+It is refused when the stock was counted, confirmed or synced again since. Then ask the seller for the right number and set it with the steps above.
 
 ## When the call is refused
 

@@ -7,6 +7,10 @@ description: Work through the buying and transfer recommendations ReplenishRadar
 
 ReplenishRadar prepares buying and transfer work for the seller: a supplier order, a transfer between locations, or both. Each piece is a recommendation that stays open until the seller acts on it. This skill reads that queue and carries out what the seller decides. Reading changes nothing. Every change waits for the seller's yes.
 
+## Bringing one back
+
+When the seller wants back a recommendation an assistant dismissed or closed, call `rr_list_assistant_changes`, find the row whose `can_undo` is true, and call `rr_undo_assistant_change` with its `id` as `change_id`. It is refused, with the reason, when nothing can be ordered or moved from it any more.
+
 ## Reading the queue
 
 1. Call `rr_list_recommendations`. Page with `cursor` while `has_more` is true. Narrow it when the seller asks about one thing: `kind` set to `supplier_po`, `transfer` or `combined`, or `sku` for one product.
