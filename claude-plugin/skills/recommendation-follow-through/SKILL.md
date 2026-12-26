@@ -29,6 +29,10 @@ Only when the seller asks, one recommendation at a time:
 
 Tell the seller that a new purchase order also notifies their connected Shopify store, where their own automations can act on it.
 
+To move stock that was not suggested, use `rr_create_transfer`. It makes a draft: no stock moves until a person ships it in ReplenishRadar.
+
+After a transfer has been created, `rr_list_transfers` shows how far along it is and `rr_get_transfer` gives its pick list. When `labels_needed` is null, tell the seller to check prep in ReplenishRadar: it means unknown, not none.
+
 Sending the draft to a supplier is a separate step. See the purchase-order-follow-through skill.
 
 ## When the seller will not act on it

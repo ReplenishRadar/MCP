@@ -1,17 +1,23 @@
 ---
 name: stock-count-update
-description: Record a stock count or add a hand-managed location in ReplenishRadar. Use when the seller says they counted a product, wants to set or correct the quantity at a warehouse or 3PL, asks to add a new warehouse, 3PL or other location they manage by hand, or says the stock number at a location is wrong.
+description: Record a stock count or add a hand-managed location in ReplenishRadar. Use when the seller says they counted a product, wants to set or correct the quantity at a warehouse or 3PL, asks to add a new warehouse, 3PL or other location they manage by hand, says the stock number at a location is wrong, or says units were damaged, lost, returned or found.
 ---
 
 # Stock count update
 
 Sets how many units of a product are on hand at a location the seller manages by hand, and adds such a location when it does not exist yet. Stock at Shopify and Amazon is synced from the channel and is not changed here.
 
-Setting a count overwrites the stored number. It is the one change in this plugin that can lose information, so the steps below are not optional.
+Setting a count overwrites the stored number. A sale recorded since the count can be lost, so the steps below are not optional.
 
 ## Counting a shelf or a whole location
 
-When the seller wants to count many products, count a shelf, or do a stocktake or cycle count, point them to **Stock counts** in the ReplenishRadar app instead of setting numbers here one by one. There, counters scan with a phone camera or scanner, a manager reviews each difference before anything changes, and approving sets the counted quantities in ReplenishRadar and, at a Shopify location, in Shopify. This plugin has no tool that starts or approves a count. Use the steps below for a single correction the seller states.
+When the seller wants to count many products, count a shelf, or do a stocktake or cycle count, point them to **Stock counts** in the ReplenishRadar app instead of setting numbers here one by one. There, counters scan with a phone camera or scanner, a manager reviews each difference before anything changes, and approving sets the counted quantities in ReplenishRadar and, at a Shopify location, in Shopify. To see how a count is going, call `rr_list_stock_counts`, and `rr_get_stock_count` with its `count_id` for what was counted. If `expected_visible` is false, the count is blind and whoever set up this connection is not a manager: say the expected figures are hidden, not missing. To open one, call `rr_start_stock_count` with the location, and the `skus` if only some products are to be counted. Give the seller the `page`, and name anything in `left_out`. Approving a count is done by a manager in the app. Use the steps below for a single correction the seller states.
+
+## Units damaged, lost, returned or found
+
+When the seller says how many units changed and why, not what the new total is, call `rr_prepare_stock_correction` with the `units` (below zero for damaged or lost) and the `reason`. No stock changes until a manager confirms it: say so, and give the seller the `review_url`. Never work out a new total and set that instead.
+
+A shelf code is set with `rr_set_product_bin`, and a wrong lot code or expiry date on goods already received is corrected with `rr_correct_receipt_lot`.
 
 ## Setting a count
 

@@ -687,10 +687,19 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_get_inventory_position",
-    "description": "Get current inventory positions (on-hand, in-transit, sellable) for a SKU. sellable_qty is what each location can sell now (Amazon FBA: on_hand, Amazon's fulfillable units). available_qty is the channel's own figure, null where the channel reports none (Amazon); null means not reported, not zero. SKU is required.",
+    "description": "Get current inventory positions (on-hand, in-transit, sellable) for a SKU. sellable_qty is what each location can sell now (Amazon FBA: on_hand, Amazon's fulfillable units). available_qty is the channel's own figure, null where the channel reports none (Amazon); null means not reported, not zero. Give sku or item_id for one product.",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "skus": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 25,
+          "description": "Up to 25 SKUs, instead of sku. The answer is then products: each has sku and found true with the single product's fields, or an error. Not with sku, item_id or cursor. limit is per product (default 20)."
+        },
         "sku": {
           "type": "string",
           "description": "SKU to look up. Give this or item_id."
@@ -723,10 +732,19 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_get_demand_forecast",
-    "description": "Get demand forecast for a SKU including predicted demand, seasonal factors, and the item's forecast track record: whether its forecast has historically beaten a naive same-as-last-week baseline, or whether there is too little scored history to judge. seasonal_profile on the first page gives the 12-month seasonal curve behind the forecast's seasonal_index, which level supplied it (item, family, supplier or store), how it is graded, and the coverage window with the dates the index averages over. planned_order is the quantity the PO planner suggests ordering for the product (use planned_order.qty; reorder_qty and suggested_order_qty on representative_forecast are one location's own sizing, not the order). SKU is required.",
+    "description": "Get demand forecast for a SKU including predicted demand, seasonal factors, and the item's forecast track record: whether its forecast has historically beaten a naive same-as-last-week baseline, or whether there is too little scored history to judge. seasonal_profile on the first page gives the 12-month seasonal curve behind the forecast's seasonal_index, which level supplied it (item, family, supplier or store), how it is graded, and the coverage window with the dates the index averages over. planned_order is the quantity the PO planner suggests ordering for the product (use planned_order.qty; reorder_qty and suggested_order_qty on representative_forecast are one location's own sizing, not the order). Give sku or item_id for one product.",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "skus": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 25,
+          "description": "Up to 25 SKUs, instead of sku. The answer is then products: each has sku and found true with the single product's fields, or an error. Not with sku, item_id or cursor. limit is per product (default 20)."
+        },
         "sku": {
           "type": "string",
           "description": "SKU to forecast. Give this or item_id."
@@ -1005,13 +1023,17 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_get_inventory_value",
-    "description": "Get total inventory value (units and value across all active locations).",
+    "description": "Get total inventory value (units and value across all active locations). With as_of, the total recorded on a past day at that day's costs, split by warehouse, Amazon, Walmart and in transit, for year-end or taxes: recorded_date is the day the figures are from, null when none was kept near it. A day's record is taken as that day starts, UTC, so for the close of December 31 ask for January 1. Records go back at most a year and have no split by product or store.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "store_id": {
           "type": "string",
           "description": "Only stock at this store's locations."
+        },
+        "as_of": {
+          "type": "string",
+          "description": "A past day, YYYY-MM-DD, counted in UTC. Not with store_id."
         }
       },
       "required": []
@@ -1135,7 +1157,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_get_sync_status",
-    "description": "Get sync status for connected stores. Pass the sync_event_id returned by rr_trigger_sync to get that request's own receipt (sync_event) and its attempts (sync_event_attempts) alongside recent runs.",
+    "description": "Get sync status for connected stores. Pass the sync_event_id returned by rr_trigger_sync to get that request's own receipt (sync_event) and its attempts (sync_event_attempts) alongside recent runs. problems says what keeps failing: products Shopify could not save and why, products Shopify has no SKU for, and stores a person must sign in to again. Products are checked for Shopify stores only: stores_not_checked names the rest. A section named in unread could not be checked.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1179,7 +1201,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_get_store_health",
-    "description": "Diagnose each connected store's health. Returns per-store connection status, hours since last sync, and a diagnosis enum (disconnected / error / pending_setup / sync_paused / stale / healthy), plus a summary with primary_diagnosis. It answers sync-failure, missing-inventory and 'why isn't X working' questions at their source: a disconnected store is upstream of every sync error it has.",
+    "description": "Diagnose each connected store's health. Returns per-store connection status, hours since last sync, and a diagnosis enum (disconnected / error / pending_setup / sync_paused / stale / healthy), plus a summary with primary_diagnosis. It answers sync-failure, missing-inventory and 'why isn't X working' questions at their source: a disconnected store is upstream of every sync error it has. For an Amazon store, dated_stock says when Amazon last refused a shipment because the account is not enabled for expiry-dated stock; no refusal found is not a yes.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1827,6 +1849,495 @@ const TOOLS: ToolDefinition[] = [
     },
     "annotations": {
       "title": "One supplier in full",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_get_product",
+    "description": "One product by sku or item_id: status (active, paused, discontinued), whether it is stopped from reordering, order minimum, pack, multiple and lead time for its main supplier and each other supplier, cover and safety stock days, carton, the product its forecast borrows from, bins and return rate. A setting with value null and from not_set was never entered; default_applied is what is used instead. A null return rate means no or too few recent sales, or not worked out. A kit also lists its components and how many can be built at the best single location and with stock from all locations; null there means a component has no stock record, not zero. Unit costs and Amazon fees come only with a connection that includes costs.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "description": "The product's SKU. Give this or item_id."
+        },
+        "item_id": {
+          "type": "string",
+          "description": "The product's item id. Give this or sku; item_id wins if both are given."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "One product in full",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_list_suggested_matches",
+    "description": "List product records that may be the same product and are waiting for a person: suggested SKU matches (two sides) and open duplicate groups, each with its reason. This only reads. Nothing here is confirmed, and accepting a match merges records, so a person does it on the page given in review_pages for that kind. A side with item_id null is a channel listing that is not a product yet. SKU renames waiting for a decision are not in this list. An empty list means none is waiting, not that the catalog has no duplicates.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50,
+          "description": "Rows per page (default 50, max 200)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Products that may be the same",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_list_sales_events",
+    "description": "List the dated events the store recorded, newest start first. kind demand raises planned demand (a promotion or expected growth, with its lift percent) and does not stop automatic sending. kind sending_hold is a calendar hold on a product or supplier that never changes demand; stops_automatic_sending says whether it holds orders back. Each has its scope, dates and active_today, judged in the store's time zone (today and timezone say which). If sending_holds_not_read is present, holds were left out, so do not say there are none.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 100,
+          "description": "Rows per page (default 100, max 500)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Sales events and sending holds",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_list_transfers",
+    "description": "List stock transfers between the seller's locations, newest first: number, status, from, to, units planned, shipped, received and still on the way, method, carrier, dates and the Amazon shipments made from each. units_shipped or units_received null means none is recorded. A transfer that is only suggested is not here. Use rr_get_transfer for one transfer's products and packing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "view": {
+          "type": "string",
+          "enum": [
+            "open",
+            "draft",
+            "ready",
+            "in_transit",
+            "delivered",
+            "cancelled",
+            "all"
+          ],
+          "description": "open is not finished; delivered includes transfers closed short. Leave out for all."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50,
+          "description": "Rows per page (default 50, max 200)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Stock transfers",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_get_transfer",
+    "description": "One transfer with its pick list in shelf (bin) order. For each product: units, units still to pick, stock at the origin, whether it is short, units packed into boxes, who labels it and how many labels the seller prints. labels_by and labels_needed null means unknown: check prep in the app first, never read it as no label. labels_by not_applicable means it does not go to Amazon. units_packed null means unknown, not zero. short is null once stock has left or when no stock is recorded; products_stock_unknown counts those. No addresses are returned.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "transfer": {
+          "type": "string",
+          "description": "The transfer number, for example TRF-0042, or its id from rr_list_transfers."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 200,
+          "description": "Rows per page (default 200, max 500)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        }
+      },
+      "required": [
+        "transfer"
+      ]
+    },
+    "annotations": {
+      "title": "One transfer and its pick list",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_list_stock_counts",
+    "description": "List stock counts, newest first: location, status, how many product lines there are, how many are counted and how many differ from the expected figure. lines_differing is null before a count is submitted for review, and while a blind count hides expected figures from this connection. Reading changes nothing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "draft",
+            "in_progress",
+            "review",
+            "applying",
+            "completed",
+            "cancelled"
+          ],
+          "description": "active is any count not yet completed or cancelled. Leave out for all."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 25,
+          "description": "Rows per page (default 25, max 50)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Stock counts",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_get_stock_count",
+    "description": "One stock count with its lines: counted, expected, difference and, where the connection includes costs, the difference valued at cost. counted null means nobody has counted it yet. While a count is blind and the person who connected is not a manager, expected_visible is false and expected, difference and value are left out. A difference of null, or null totals, means it has not been judged yet, not that nothing differs. Counting and approving happen in the app.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "count_id": {
+          "type": "string",
+          "description": "The count's id from rr_list_stock_counts."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 100,
+          "description": "Rows per page (default 100, max 200)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        }
+      },
+      "required": [
+        "count_id"
+      ]
+    },
+    "annotations": {
+      "title": "One stock count and its differences",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_list_held_stock",
+    "description": "List units received damaged or held for inspection on purchase orders and not yet resolved: product, location, order, reason and date received. These units are not in stock on hand. A person releases or writes them off on the order in the app. transfers_with_damaged_or_held counts units recorded that way on transfers, separately and over all time.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 100,
+          "description": "Rows per page (default 100, max 500)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Damaged and held units",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_list_amazon_storage",
+    "description": "List each Amazon SKU in the newest age report: units (estimated for today from the report), sales per day, units older than 180, 270 and 365 days now and in 30, 60 and 90 days, and ReplenishRadar's advice to remove, discount or hold. These are projections that assume the oldest units sell first at Amazon's reported pace; report_date says how old the report is. A null figure is unknown, not zero, and 'unavailable' says why. With a key that includes costs, storage and low-inventory fees are given; is_minimum true means the real fee is higher. A store in stores_without_a_report or stores_not_connected is not covered.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 25,
+          "description": "Rows per page (default 25, max 100)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Storage age and fees at Amazon",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_list_amazon_removals",
+    "description": "List Amazon removal orders, newest first: status, units asked, shipped, disposed and cancelled, and carrier and tracking per parcel. Reading does not recalculate arrivals: units_back and status are as last recorded, arrival_last_changed_at says when the recorded arrivals last changed (null: none recorded), and the app's Removals page brings them up to date. last_report_at says when Amazon's removal reports were last read. Orders Amazon stopped reporting may be missing. status looks_arrived means the warehouse count rose but nobody has confirmed receipt; units_back_unconfirmed says how many of units_back rest on that. A store in stores_not_covered was not confirmed as read, so an empty list says nothing about it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "needs_review"
+          ],
+          "description": "open: returns to you not yet marked done. needs_review: waiting on the seller. Leave out for every order."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 25,
+          "description": "Rows per page (default 25, max 50)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Stock pulled back from Amazon",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_list_amazon_listing_problems",
+    "description": "List what Amazon reports as wrong with listings, grouped by cause, in Amazon's own words, with the listings affected and whether each cannot be bought or is hidden from search. An empty list means no problems ONLY when no_problems_confirmed is true; otherwise a recent check did not cover every listing, so say that instead. With a key that includes costs, sales_at_risk_30_days and estimated_monthly_sales estimate a month of sales from the forecast, not past sales; null means no figure, not zero. For stock that cannot be sold because it is damaged or expired, use rr_get_inventory_position.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20,
+          "description": "Rows per page (default 20, max 50)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Problems Amazon reports with listings",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_list_supplier_price_increases",
+    "description": "List supplier prices that rose above everything paid to that supplier in the year before, read from purchase orders and accepted bills: old and new unit cost, percent change, extra cost a month, and each listing's margin before and now with the price that keeps it. status is confirmed (two or more orders), new (one order) or check_units (so large it is possibly a change of pack size; no monthly cost, left out of totals). Margins leave out channel fees and freight. A null margin has a withheld_reason: no_price, no_currency, or currency (price and cost differ in currency). monthly_cost_increase null means no recent sales to measure or a unit check. pairs_compared is how many products were bought from one supplier at least twice, which is what this can judge: with 0, say there is nothing to compare yet, not that no price rose.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50,
+          "description": "Rows per page (default 50, max 200)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Supplier cost increases",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_list_returns",
+    "description": "Units returned per product over a window, most returned first, with units sold and the return rate. return_rate_pct null means unknown, not zero: no sales, returns on fewer than 10 sold, or only Amazon's report shows returns. amazon is what Amazon's customer return report lists by reason and condition; it can differ from units_returned, and null means it lists nothing. Refunded amounts appear only when costs are included; null means Amazon gave none. Without sku, only products with a return are listed. With sku, that one product comes back even with none, and the two _with_no_product counts are null (not counted).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "window_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365,
+          "description": "How many days back to count. Default 90."
+        },
+        "sku": {
+          "type": "string",
+          "description": "One product by SKU, including an old or channel SKU. Leave out for all products with returns."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50,
+          "description": "Rows per page (default 50, max 200)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Returned units",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_get_scenario",
+    "description": "What happens to one product if its demand changes by a percent, or its supplier takes some days longer: the day it runs out and the units to order, each as things are and in the scenario. Worked out now; nothing is saved. Dates cover the next 30 days, and a null date with forecast_available true means it does not run out in them. An order quantity of null means none could be worked out, not zero; the why fields and not_available_because say why. 0 means nothing to order. A supplier's minimum for a whole order is not counted. Give sku or item_id, and at least one of the two changes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "description": "The product's SKU. Or pass item_id."
+        },
+        "item_id": {
+          "type": "string",
+          "description": "The product's id, when the SKU is shared or missing."
+        },
+        "demand_change_percent": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 500,
+          "description": "20 means sales run 20 percent higher; -30 means 30 percent lower."
+        },
+        "supplier_days_late": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 180,
+          "description": "Days longer the supplier takes, on open orders and on the next one."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Try a change in demand or delivery",
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_get_data_export",
+    "description": "Make a CSV file of purchase orders (one row per order line), stock (one row per product and location, as of now) or daily sales, and return a download link that works for one hour. Orders and sales take date_from and date_to; stock takes no dates. Daily sales go back about 90 days. rows_written is how many rows are in the file and rows_found how many matched; when they differ, the file was cut: ask for a shorter date range, or for stock, which takes none, find the full list in ReplenishRadar. Cost and revenue columns are there only when the connection includes costs. Needs the buyer role and counts against the day's export allowance. To read rows yourself, use the list tools.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "what": {
+          "type": "string",
+          "enum": [
+            "purchase_orders",
+            "stock",
+            "sales"
+          ]
+        },
+        "date_from": {
+          "type": "string",
+          "description": "YYYY-MM-DD, first day included. Orders and sales only."
+        },
+        "date_to": {
+          "type": "string",
+          "description": "YYYY-MM-DD, last day included. Orders and sales only."
+        }
+      },
+      "required": [
+        "what"
+      ]
+    },
+    "annotations": {
+      "title": "Download orders, stock or sales",
       "readOnlyHint": true,
       "openWorldHint": false,
       "destructiveHint": false,
@@ -2717,7 +3228,7 @@ const TOOLS: ToolDefinition[] = [
           "type": "integer",
           "minimum": 1,
           "maximum": 30,
-          "description": "How many days the link works. Default 30."
+          "description": "Days the link takes replies. Default 30, which also allows later progress reports."
         },
         "include_prices": {
           "type": "boolean",
@@ -3043,7 +3554,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_set_stock_at_location",
-    "description": "Set the on-hand quantity of one SKU at one manual location to an absolute number, replacing the stored count. Call it with preview true first and confirm the number with the user: a sale recorded since the last count is overwritten. System and inactive locations are refused, and so is stock a live collection holds. For counting a shelf or a whole location, point the seller to Stock counts in the app (Standard plan and up): counters scan by phone, a manager reviews the differences, and approval updates ReplenishRadar and, at a Shopify location, Shopify. An identical repeat within a minute returns the first result (already_done). An answer that an earlier change has not finished means this quantity was NOT applied: resend it after the wait it names.",
+    "description": "Set the on-hand quantity of one SKU at one manual location to an absolute number, replacing the stored count. Call it with preview true first and confirm the number with the user: a sale recorded since the last count is overwritten. System and inactive locations are refused, and so is stock a live collection holds. Use it only for a new total the seller states. When units were damaged, lost, returned or found, never work out a total: use rr_prepare_stock_correction, which a manager confirms. To count a shelf or a whole location use rr_start_stock_count (Standard plan and up). An identical repeat within a minute returns the first result (already_done). An answer that an earlier change has not finished means this quantity was NOT applied: resend it after the wait it names.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3453,6 +3964,714 @@ const TOOLS: ToolDefinition[] = [
       "destructiveHint": true,
       "idempotentHint": true
     }
+  },
+  {
+    "name": "rr_create_supplier",
+    "description": "Add one supplier; check rr_list_suppliers first. For one that exists, rr_update_supplier changes lead time and minimums, and its other details are on the supplier's card in ReplenishRadar. If the name or email domain looks like a supplier the store already has, nothing is saved: needs_answer is true and similar_suppliers lists them. Ask the seller, and only if it is a different one call again with different_from_similar true. With preview true nothing is saved. Leave lead_time_days out when nobody has said: it stays unconfirmed, never guessed. The store's plan limits how many suppliers there can be. Needs the manager role. payment_terms and minimum_order_value need a connection with costs. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "The supplier's name."
+        },
+        "contact_name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string",
+          "description": "Where orders are sent."
+        },
+        "phone": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string",
+          "description": "Three letter code. Default: the store's currency."
+        },
+        "lead_time_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999,
+          "description": "Days from placing an order to receiving it."
+        },
+        "minimum_units_per_product": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Fewest units of one product per order. 0 says there is no minimum."
+        },
+        "minimum_order_units": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Fewest units in a whole order."
+        },
+        "minimum_order_value": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Smallest order value, in the supplier's currency."
+        },
+        "payment_terms": {
+          "type": "string"
+        },
+        "different_from_similar": {
+          "type": "boolean",
+          "description": "True only after the seller says it is not one of similar_suppliers."
+        },
+        "preview": {
+          "type": "boolean",
+          "description": "True shows what would change and saves nothing. Default false."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "annotations": {
+      "title": "Add a supplier",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false
+    }
+  },
+  {
+    "name": "rr_create_product",
+    "description": "Add one product that no connected store carries, such as a new item being bought before it is listed. Do not use it for a product a store already has: search rr_list_products first. It takes two calls. The first, without save, creates nothing and returns a preview_token. Show the seller the SKU and name, and only when they agree call again with the same values, save true and that token. The SKU matters: when a store later lists the same SKU, sync links to this product. Refused when the SKU is in use, belonged to a deleted product, or the plan has no room. unit_cost needs a connection with costs. With save true, an identical repeat within 10 minutes returns the first result (already_done) and changes nothing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "The SKU exactly as the seller writes it."
+        },
+        "name": {
+          "type": "string",
+          "description": "The product's name."
+        },
+        "unit_cost": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "What one unit costs, in the store's currency."
+        },
+        "preview_token": {
+          "type": "string",
+          "description": "From the answer of the call without save."
+        },
+        "save": {
+          "type": "boolean",
+          "description": "Only true saves. Otherwise the answer shows what would happen. Default false."
+        }
+      },
+      "required": [
+        "sku",
+        "name"
+      ]
+    },
+    "annotations": {
+      "title": "Add a product no store carries",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false
+    }
+  },
+  {
+    "name": "rr_set_product_planning",
+    "description": "Set how one product is planned: safety stock days, days between orders, whether to stop reordering it, and a similar product whose sales a new product's forecast starts from. Only what you send changes; null returns a value to its default. changes gives the earlier and new values, where null means the default applies. forecast_scale is how fast it sells compared with the similar product (1 is the same). Stopping reorders still allows transfers. While a supplier of the product sends orders by itself, everything except stop_reordering true is refused: a person changes it in ReplenishRadar. Needs the manager role.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "description": "The product's SKU. Use this or item_id."
+        },
+        "item_id": {
+          "type": "string",
+          "description": "The product's id, from rr_list_products. Use this or sku."
+        },
+        "safety_stock_days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 365,
+          "description": "Extra days of stock to keep."
+        },
+        "order_cycle_days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 365,
+          "description": "Days between orders."
+        },
+        "stop_reordering": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "True stops suggestions to buy it."
+        },
+        "forecast_like_sku": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The similar product's SKU. null removes it."
+        },
+        "forecast_like_item_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Or its item id."
+        },
+        "forecast_scale": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 10
+        },
+        "preview": {
+          "type": "boolean",
+          "description": "True shows what would change and saves nothing. Default false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Set how a product is reordered",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_set_product_status",
+    "description": "Make up to 100 products active, paused or discontinued, or undo such a change with its operation_id. Without save true nothing changes and the answer shows what would. Nothing is sent to Shopify or Amazon and no stock moves. For a pause, back_on_sale_on is when the product should sell again; planning restarts a lead time earlier. Each product succeeds or is listed in refused with why. Making active, undoing, and shortening a pause are refused for a product whose supplier sends orders by itself. operation_id is null for an undo. still_excluded names products that stay out of planning for another reason. status automatic in before or after means no status was set by hand. Needs the manager role.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "paused",
+            "discontinued"
+          ]
+        },
+        "skus": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100
+        },
+        "item_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100
+        },
+        "back_on_sale_on": {
+          "type": "string",
+          "description": "A future date, YYYY-MM-DD. Only with paused; leave out for no end."
+        },
+        "undo_operation_id": {
+          "type": "string",
+          "description": "The operation_id of the change to put back. Do not send status with it."
+        },
+        "save": {
+          "type": "boolean",
+          "description": "Only true saves. Otherwise the answer shows what would happen. Default false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Pause, discontinue or bring back products",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_change_product_sku",
+    "description": "Change one product's SKU in ReplenishRadar, carrying its supplier terms, settings and history. Without save true nothing changes and the answer shows before and after. It does not change the SKU on Shopify or Amazon: the store's own listing keeps its SKU, and store_listing_skus lists the ones that differ. Refused when another product has the SKU. To rename a product's name, use rr_rename_products. Needs the manager role.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "description": "The product's SKU. Use this or item_id."
+        },
+        "item_id": {
+          "type": "string",
+          "description": "The product's id, from rr_list_products. Use this or sku."
+        },
+        "new_sku": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "save": {
+          "type": "boolean",
+          "description": "Only true saves. Otherwise the answer shows what would happen. Default false."
+        }
+      },
+      "required": [
+        "new_sku"
+      ]
+    },
+    "annotations": {
+      "title": "Change a product's SKU",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_save_sales_event",
+    "description": "Create a dated event, or change one by sending event_id with only what changes. kind demand is a promotion or expected growth that raises planned demand; scope it with one of sku, product_group_of, a supplier or all_products. It is refused if any supplier it reaches sends orders by itself. kind sending_hold holds back automatic sending for a product or supplier; you can only create one or move its ends_on later, never shorten or otherwise edit it. before and event show the change; event.id is null in a preview of a new one. Needs the manager role. For a new event, an identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless it was removed.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "demand",
+            "sending_hold"
+          ],
+          "description": "demand raises planned demand; sending_hold stops orders sending themselves."
+        },
+        "event_id": {
+          "type": "string",
+          "description": "An event's id from rr_list_sales_events, to change it."
+        },
+        "starts_on": {
+          "type": "string",
+          "description": "A date as YYYY-MM-DD."
+        },
+        "ends_on": {
+          "type": "string",
+          "description": "A date as YYYY-MM-DD. Inclusive."
+        },
+        "sku": {
+          "type": "string",
+          "description": "One product."
+        },
+        "product_group_of": {
+          "type": "string",
+          "description": "demand only: the SKU of any product in the group."
+        },
+        "vendor_id": {
+          "type": "string",
+          "description": "A supplier's id from rr_list_suppliers."
+        },
+        "supplier_name": {
+          "type": "string"
+        },
+        "all_products": {
+          "type": "boolean",
+          "description": "demand only: true for every product in the store."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "promotion",
+            "growth"
+          ],
+          "description": "demand only. Default promotion."
+        },
+        "expected_lift_pct": {
+          "type": "number",
+          "minimum": 0,
+          "description": "demand only: extra demand in percent; 50 means half as much again."
+        },
+        "end_lift_pct": {
+          "type": "number",
+          "minimum": 0,
+          "description": "growth only: the lift reached on ends_on, if it ramps."
+        },
+        "discount_depth_pct": {
+          "type": "number",
+          "minimum": 0,
+          "description": "promotion only: how many percent off."
+        },
+        "switched_on": {
+          "type": "boolean",
+          "description": "demand only: false keeps the event and raises no demand."
+        },
+        "label": {
+          "type": "string",
+          "description": "demand only: a short name."
+        },
+        "hold_type": {
+          "type": "string",
+          "enum": [
+            "launch",
+            "promo",
+            "q4",
+            "supplier_closure",
+            "seasonal_production"
+          ],
+          "description": "sending_hold only, for a new one."
+        },
+        "notes": {
+          "type": "string"
+        },
+        "preview": {
+          "type": "boolean",
+          "description": "True shows what would happen and saves nothing. Default false."
+        }
+      },
+      "required": [
+        "kind"
+      ]
+    },
+    "annotations": {
+      "title": "Save a sales event or sending hold",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false
+    }
+  },
+  {
+    "name": "rr_remove_sales_event",
+    "description": "Remove a demand event, so the planner stops adding its demand. Refused if any supplier it reaches sends orders by itself. A sending hold is never removed here: a person removes it in ReplenishRadar. removed shows what was taken away. Needs the manager role.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "demand",
+            "sending_hold"
+          ],
+          "description": "demand raises planned demand; sending_hold stops orders sending themselves."
+        },
+        "event_id": {
+          "type": "string",
+          "description": "The event's id from rr_list_sales_events."
+        },
+        "preview": {
+          "type": "boolean",
+          "description": "True shows what would happen and saves nothing. Default false."
+        }
+      },
+      "required": [
+        "kind",
+        "event_id"
+      ]
+    },
+    "annotations": {
+      "title": "Remove a sales event",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_set_product_bin",
+    "description": "Set or clear the shelf or bin code of one product at one location. No stock moves. previous_bin is what it was, null when none was set. Bins work only at places your own staff pick from, not at Amazon or a third-party warehouse; clearing works anywhere.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string"
+        },
+        "location_id": {
+          "type": "string",
+          "description": "The location's id, from rr_list_locations. Use this or location_name."
+        },
+        "location_name": {
+          "type": "string",
+          "description": "The location's name."
+        },
+        "bin": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The shelf code, up to 64 characters. null clears it."
+        },
+        "preview": {
+          "type": "boolean",
+          "description": "True shows what would happen and saves nothing. Default false."
+        }
+      },
+      "required": [
+        "sku",
+        "bin"
+      ]
+    },
+    "annotations": {
+      "title": "Set a product's shelf code",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_start_stock_count",
+    "description": "Open a stock count at one location, for the SKUs named or, with none, everything stocked there. No stock moves: a person counts and approves it on the page returned. left_out names products not in the count and why, for example already in another open count. Expected quantities are not in this answer. Locations held by Amazon or a supplier cannot be counted. In a preview count.id and page are null. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless that count is over.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "location_id": {
+          "type": "string",
+          "description": "The location's id, from rr_list_locations. Use this or location_name."
+        },
+        "location_name": {
+          "type": "string",
+          "description": "The location's name."
+        },
+        "skus": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "description": "Leave out to count everything there."
+        },
+        "name": {
+          "type": "string",
+          "description": "A name for the count, up to 120 characters."
+        },
+        "preview": {
+          "type": "boolean",
+          "description": "True shows what would happen and saves nothing. Default false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Start a stock count",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false
+    }
+  },
+  {
+    "name": "rr_create_transfer",
+    "description": "Create a draft transfer of stock between two locations that the seller asks for. No stock moves and nothing is reserved or shipped: a person ships it in ReplenishRadar. A quantity above what the source has is refused. Some Amazon routes need a signed-in person and are refused. In a preview transfer.id and number are null. For a transfer ReplenishRadar already suggested, use the recommendation tools instead. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing while that draft is open; change the notes to move the same again.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from_location_id": {
+          "type": "string",
+          "description": "From rr_list_locations. Use this or from_location_name."
+        },
+        "from_location_name": {
+          "type": "string"
+        },
+        "to_location_id": {
+          "type": "string",
+          "description": "From rr_list_locations. Use this or to_location_name."
+        },
+        "to_location_name": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "properties": {
+              "sku": {
+                "type": "string"
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "sku",
+              "quantity"
+            ]
+          }
+        },
+        "expected_arrival": {
+          "type": "string",
+          "description": "A date as YYYY-MM-DD."
+        },
+        "notes": {
+          "type": "string"
+        },
+        "preview": {
+          "type": "boolean",
+          "description": "True shows what would happen and saves nothing. Default false."
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "annotations": {
+      "title": "Draft a stock transfer",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false
+    }
+  },
+  {
+    "name": "rr_correct_receipt_lot",
+    "description": "Correct the lot code or expiry date recorded on one receipt of a purchase order. A value you do not send is kept; null clears it. No stock moves and received quantities do not change. If the order has several receipts, send sku or receipt_id; the refusal names up to five and rr_get_purchase_order_progress lists all with their ids. before and after show the lot, null meaning none recorded, unless payment_details_in_text is true: then a lot code was withheld because it may hold bank details, and is read in ReplenishRadar.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "po_id": {
+          "type": "string",
+          "description": "The purchase order's id or its PO number, for example PO-2026-0005."
+        },
+        "receipt_id": {
+          "type": "string",
+          "description": "One receipt's id."
+        },
+        "sku": {
+          "type": "string",
+          "description": "The product received."
+        },
+        "lot_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expiration_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A date as YYYY-MM-DD."
+        },
+        "preview": {
+          "type": "boolean",
+          "description": "True shows what would happen and saves nothing. Default false."
+        }
+      },
+      "required": [
+        "po_id"
+      ]
+    },
+    "annotations": {
+      "title": "Correct a receipt's lot or expiry",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_prepare_stock_correction",
+    "description": "Prepare a correction of N units of one product at one location, with a reason, for a manager to confirm in ReplenishRadar. No stock changes until they do. Use it when units were damaged, lost, returned to stock or found. units is the change, not the new total: -3 removes three. Sales and receipts before the confirmation are kept. An identical correction still waiting is returned with already_waiting true. A location whose stock Shopify keeps, Amazon's stock, a supplier's stock and kits are refused. Removing more than is there is refused when the manager confirms; on_hand_now shows what is there today. For a shelf count use rr_start_stock_count, and for a counted total the seller states use rr_set_stock_at_location. Give the seller the review_url. A repeat while it waits answers with the one already waiting. For a second incident, say in the note what tells them apart.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "location_id": {
+          "type": "string",
+          "description": "The location's id. Give this or location_name."
+        },
+        "location_name": {
+          "type": "string",
+          "description": "The location's name, used when location_id is not given."
+        },
+        "sku": {
+          "type": "string",
+          "description": "The product's SKU."
+        },
+        "units": {
+          "type": "integer",
+          "description": "The change in units: below 0 for damaged or lost, above 0 for returned_to_stock or found, either for other."
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "damaged",
+            "lost",
+            "returned_to_stock",
+            "found",
+            "other"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "description": "What happened, up to 500 characters. The manager sees it."
+        },
+        "preview": {
+          "type": "boolean",
+          "description": "True to see what would be prepared, or why not. Nothing is saved. Default false."
+        }
+      },
+      "required": [
+        "sku",
+        "units",
+        "reason"
+      ]
+    },
+    "annotations": {
+      "title": "Prepare a stock correction for approval",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false
+    }
+  },
+  {
+    "name": "rr_import_records",
+    "description": "Import CSV text. Without save true nothing is saved and the answer counts what would be created, updated and unchanged. A file saves whole or not at all; refused names bad rows by line. Blank cells change nothing; moq_per_sku 0 says no minimum. Columns. suppliers: name, email, contact_name, phone, lead_time_days, moq_per_sku, min_order_value, min_order_qty, casepack_qty, increment_qty, payment_terms, currency, notes. supplier_terms (per supplier and product): vendor_name, sku, vendor_part_number (needed when new), pack_size, moq, order_multiple, default_unit_cost, lead_time_days. products (adds new ones only): sku, name. opening_stock: location, sku, quantity; a manager confirms it at review_url before stock changes, and a new file for a place replaces a waiting one. Cost columns need a connection with costs. Rows for a supplier whose orders send themselves are refused. Sending the same file again changes nothing that already matches it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "what": {
+          "type": "string",
+          "enum": [
+            "suppliers",
+            "supplier_terms",
+            "products",
+            "opening_stock"
+          ],
+          "description": "What the file holds."
+        },
+        "csv_content": {
+          "type": "string",
+          "description": "The CSV text with a header row, at most 1 MB. Rows: 1000 suppliers, 5000 supplier_terms, 500 products, 2000 per location for opening_stock."
+        },
+        "save": {
+          "type": "boolean",
+          "description": "Only true saves. Otherwise the answer shows what would happen. Default false."
+        }
+      },
+      "required": [
+        "what",
+        "csv_content"
+      ]
+    },
+    "annotations": {
+      "title": "Import suppliers, products or opening stock",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
   }
 ];
 
@@ -3480,7 +4699,7 @@ async function callApi(toolName: string, input: Record<string, unknown>): Promis
 
 async function main() {
   const server = new Server(
-    { name: 'replenishradar', version: '1.16.0' },
+    { name: 'replenishradar', version: '1.19.0' },
     { capabilities: { tools: {} } },
   );
 
