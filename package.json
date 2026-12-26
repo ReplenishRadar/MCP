@@ -1,6 +1,6 @@
 {
   "name": "@replenishradar/mcp-server",
-  "version": "1.14.0",
+  "version": "1.16.0",
   "mcpName": "io.github.ReplenishRadar/MCP",
   "description": "ReplenishRadar MCP server - connects Claude Desktop and other MCP clients to the ReplenishRadar REST API",
   "homepage": "https://replenishradar.com/docs/mcp",

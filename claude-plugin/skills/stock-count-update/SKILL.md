@@ -35,7 +35,7 @@ It is refused when the stock was counted, confirmed or synced again since. Then 
 ## When the call is refused
 
 - A location synced from a sales channel, or one that is inactive, is refused. Only hand-managed locations take a count. Tell the seller the channel's own number is what ReplenishRadar shows there.
-- A `location_name` matches hand-managed locations only. If nothing matches, list the locations from the position you read and ask which one they mean.
+- A `location_name` matches hand-managed locations only. If nothing matches, list the places with `rr_list_locations` and ask which one they mean.
 - It is refused while a live collection holds the stock. Tell the seller to try again once that finishes.
 - If the connection cannot make changes, tell the seller they can reconnect ReplenishRadar and tick "make changes" on the sign-in screen. Do not retry the write.
 

@@ -174,7 +174,7 @@
     },
     {
       "name": "rr_list_purchase_orders",
-      "description": "List purchase orders with status, amounts, and delivery info. supplier_delivery_status is the supplier email outcome: pending (being sent), emailed, partial (some recipients only), queued (will send after the recipient's quiet hours), unknown (could not confirm, check with the supplier before resending), failed, or null (never emailed).",
+      "description": "List purchase orders with status, amounts, and delivery info. Each order's turn says who it is waiting on (buyer, supplier or nobody), why, since when, and whether the order is late (delivery_overdue). supplier_delivery_status is the supplier email outcome: pending (being sent), emailed, partial (some recipients only), queued (will send after the recipient's quiet hours), unknown (could not confirm, check with the supplier before resending), failed, or null (never emailed).",
       "category": "read",
       "capability": "read",
       "inputSchema": {
@@ -196,9 +196,12 @@
             "type": "string",
             "enum": [
               "your_answer_to_supplier",
-              "approval"
+              "approval",
+              "supplier",
+              "you",
+              "late"
             ],
-            "description": "Only orders waiting on someone: your_answer_to_supplier (the supplier replied and nobody has accepted or rejected it) or approval (approval was asked for; can_approve lists who may give it)."
+            "description": "Only orders waiting on someone: supplier (the supplier owes the next step), you (the seller does), late (past the date it or its next step was due, whoever it waits on), your_answer_to_supplier (the supplier replied and nobody has accepted or rejected it) or approval (approval was asked for; can_approve lists who may give it). supplier, you and late cover orders not yet fully received."
           },
           "limit": {
             "type": "integer",
@@ -393,7 +396,7 @@
     },
     {
       "name": "rr_get_purchase_order_progress",
-      "description": "Where a purchase order is after it was sent: whether the supplier opened and answered it, production and shipping dates, each shipment's carrier and tracking number, units received and still to come, and the arrival date. arrival.source says whether arrival.date is from a shipment or the order, or delivered when it has landed and nobody has received it; supplier_proposed_date is a different date the supplier asked for and nobody has accepted. past_order_date is measured on the order's own date, so a shipment can still be on its way. prepared_receipt says whether a receipt prepared for a person is still waiting.",
+      "description": "Where a purchase order is after it was sent: whether the supplier opened and answered it, production and shipping dates, each shipment's carrier and tracking number, units received and still to come, and the arrival date. arrival.source says whether arrival.date is from a shipment or the order, or delivered when it has landed and nobody has received it (delivered_to_amazon when Amazon is checking it in); supplier_proposed_date is a different date the supplier asked for and nobody has accepted. past_order_date is measured on the order's own date, so a shipment can still be on its way. prepared_receipt says whether a receipt prepared for a person is still waiting. A carrier or tracking number the supplier typed can be withheld, and is flagged payment_details_in_text. stage_line lists the order's steps (proforma invoice, production, shipping, receiving, payments) and its turn: who the order is waiting on, why, since when, the date that side was given (due, overdue), and delivery_date and delivery_overdue for the order as a whole. A null date means none was set, not on time.",
       "category": "read",
       "capability": "read",
       "inputSchema": {
@@ -454,7 +457,7 @@
     },
     {
       "name": "rr_get_purchase_order_payments",
-      "description": "What a purchase order owes and what was paid: goods, freight and duty, payments, supplier invoices, and whether a payment can be recorded now. payment.blocked_reason is order_status, nothing_owed, invoice_match_required (a deposit is still allowed) or could_not_check. remaining_is_complete is false when charges in another currency are left out of the balance. supplier_credit.available is money the supplier owes that could be used on the order, also before it is sent; supplier_credit.overpaid_by is money paid beyond what the order owes. Needs a connection that includes costs.",
+      "description": "What a purchase order owes and what was paid: goods, freight and duty, payments, supplier invoices, and whether a payment can be recorded now. payment.blocked_reason is order_status, nothing_owed, invoice_match_required (a deposit is still allowed), could_not_check, or no_more_can_be_recorded (payments are not tracked and those recorded cover the total). remaining_is_complete is false when charges in another currency are left out of the balance. payments_tracked false means payments for this order are not followed in ReplenishRadar: payment_status is not_tracked, the amounts owed are null, and it cannot say whether the order is paid. supplier_credit.available is money the supplier owes that could be used on the order, also before it is sent; supplier_credit.overpaid_by is money paid beyond what the order owes. Needs a connection that includes costs.",
       "category": "read",
       "capability": "read",
       "inputSchema": {
@@ -579,6 +582,36 @@
       },
       "annotations": {
         "title": "Purchase order notes",
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rr_get_upcoming_order_costs",
+      "description": "What goods still to arrive on sent orders will cost, order by order and by currency: due in 0 to 30, 31 to 60 and 61 to 90 days, later, past their date, or with no date. It is not what is owed: goods already received, freight and duty are left out, payments made are shown but not taken off, and payment terms are not used. For what one order owes use rr_get_purchase_order_payments. alerts explains an open cash alert with its own numbers, which also count drafts and suggested orders. Needs a key that includes costs.",
+      "category": "read",
+      "capability": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 100,
+            "description": "Rows per page (default 100, max 200)."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+          }
+        },
+        "required": []
+      },
+      "annotations": {
+        "title": "Costs of orders on the way",
         "readOnlyHint": true,
         "openWorldHint": false,
         "destructiveHint": false,
@@ -900,6 +933,36 @@
       },
       "annotations": {
         "title": "Products",
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rr_list_locations",
+      "description": "List where the store keeps stock: each location's id, name, type, who keeps its numbers (shopify, amazon or hand), products and units there, and how old the numbers are. products_with_old_numbers counts stocked products not updated for 30 days; never_counted means no product has ever had a number there, which is not a counted zero. A sync, a hand entry, a count or a receipt updates a product's number. units_on_hand is null where the stock belongs to a supplier (supplier_units). For one product's number and its age, use rr_get_inventory_position.",
+      "category": "read",
+      "capability": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 100,
+            "description": "Rows per page (default 100, max 200)."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+          }
+        },
+        "required": []
+      },
+      "annotations": {
+        "title": "Where stock is kept",
         "readOnlyHint": true,
         "openWorldHint": false,
         "destructiveHint": false,
@@ -1329,7 +1392,7 @@
     },
     {
       "name": "rr_get_connection_access",
-      "description": "Say which ReplenishRadar store account this connection or API key is for, and what it may do: whether it can make changes, whether it can see costs and revenue, and for what it cannot, the reason. reason is plan, permission (not turned on for this connection), role, billing, stopped (the store turned off changes by assistants) or not_open. Use it when a tool or a cost you expect is missing, or to tell the user which account they are looking at.",
+      "description": "Say which ReplenishRadar store account this connection or API key is for, and what it may do: whether it can make changes, whether it can see costs and revenue, and for what it cannot, the reason. reason is plan, permission (not turned on for this connection), role, billing, stopped (the store turned off changes by assistants) or not_open. Use it when a tool or a cost you expect is missing, or to tell the user which account they are looking at. limits says what is left on the plan: seats, order lines this month, manual syncs today and calls. The store's time zone and currency are included.",
       "category": "read",
       "capability": "read",
       "inputSchema": {
@@ -1811,6 +1874,151 @@
       }
     },
     {
+      "name": "rr_list_amazon_shipments",
+      "description": "List the store's shipments to Amazon warehouses: status, carrier and tracking, dates, units shipped, units Amazon has counted and units still to come. units_received null means Amazon gave no count, not zero, and products_without_a_count says for how many products. On a CLOSED shipment that can mean none of them arrived; those are not in rr_list_amazon_shortages, so the seller checks the shipment in Seller Central. A cancelled one was never sent. last_synced_at says how fresh the row is. Shipments imported as history come last. A shipment planned in ReplenishRadar that Amazon has not confirmed is not here.",
+      "category": "read",
+      "capability": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "description": "open is not yet closed by Amazon; closed includes cancelled. Leave out for both."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 25,
+            "description": "Rows per page (default 25, max 100)."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+          }
+        },
+        "required": []
+      },
+      "annotations": {
+        "title": "Shipments to Amazon",
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rr_get_amazon_shipment",
+      "description": "One shipment to Amazon with each product in it: units shipped, units Amazon counted, and units short. units_short is null until Amazon closes the shipment, because units can still be counted. On a CLOSED shipment null means Amazon gave no count, which can mean none arrived; the seller checks that in Seller Central. rr_list_amazon_shortages does not list those, nor a shipment imported as history or that nothing shows arrived.",
+      "category": "read",
+      "capability": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "amazon_shipment_id": {
+            "type": "string",
+            "description": "Amazon's shipment id, for example FBA19TPBLZHQ, from rr_list_amazon_shipments."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 200,
+            "description": "Rows per page (default 200, max 500)."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+          }
+        },
+        "required": [
+          "amazon_shipment_id"
+        ]
+      },
+      "annotations": {
+        "title": "One shipment to Amazon",
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rr_list_amazon_shortages",
+      "description": "List units Amazon lost, damaged or received short, as ReplenishRadar's checks recorded them: product, units, status, the deadline to claim and the claim's case id. direction overage means Amazon counted more than was sent. An empty list means the checks recorded none, not that nothing was lost. Not in it: shipments still open, imported as history or that nothing shows arrived, and shipment lines with no count. With a key that includes costs, each row has an estimated_value and recovery sums claims and credits by currency: what is still open at any age, and what was settled in the last 90 days. Amazon decides what it pays: no figure here is an amount it owes.",
+      "category": "read",
+      "capability": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "detected",
+              "under_review",
+              "claim_filed",
+              "reimbursed",
+              "auto_resolved",
+              "expired",
+              "dismissed"
+            ],
+            "description": "open is everything still waiting on the seller. Leave out for every status."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 50,
+            "description": "Rows per page (default 50, max 200)."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+          }
+        },
+        "required": []
+      },
+      "annotations": {
+        "title": "Units Amazon lost or shorted",
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rr_get_supplier",
+      "description": "One supplier in full: contacts, the lead time that was set, the one measured from past orders and which of them planning uses, order minimums, how often deliveries were on time or late, how many products come from it, and its ordering rules. deliveries.on_time_percent is null until enough orders with an expected date have arrived. minimum_per_product_answered false means nobody has said whether one product has a minimum, which is not the same as none; for the two order minimums null means none on file. Payment terms and the minimum order value need a key that includes costs.",
+      "category": "read",
+      "capability": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "vendor_id": {
+            "type": "string",
+            "description": "The supplier's id, from rr_list_suppliers. Use this or supplier_name."
+          },
+          "supplier_name": {
+            "type": "string",
+            "description": "The supplier's name. If two share it, send vendor_id instead."
+          }
+        },
+        "required": []
+      },
+      "annotations": {
+        "title": "One supplier in full",
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
       "name": "rr_create_purchase_order",
       "description": "Create a draft purchase order for a supplier. The order is always a draft: an agent cannot create an approved or sent order. Approval is requested with rr_request_purchase_order_approval, and an order must be approved before it can be sent. Given action_id, the new order is linked to that recommendation unless it is already linked to an order that is not cancelled or dismissed. Returns the new order and its items_added count. With preview true it saves nothing and returns the order as it would be. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless that order is gone; change the notes to order the same twice.",
       "category": "write",
@@ -1844,6 +2052,10 @@
                 "unit_cost": {
                   "type": "number",
                   "description": "Optional unit cost; the server falls back to a trusted cost when omitted."
+                },
+                "cost_is_estimate": {
+                  "type": "boolean",
+                  "description": "Optional: true when unit_cost is a guess, not a figure the supplier gave. A product with a cost on file keeps that cost, unmarked. Needs a connection that includes costs."
                 },
                 "name": {
                   "type": "string",
@@ -1991,6 +2203,10 @@
                   "type": "number",
                   "description": "Cost per unit in the order's currency, within 50% of the cost on file. Left out, a line keeps its cost and an added line takes the one on file. Needs a connection that includes costs."
                 },
+                "cost_is_estimate": {
+                  "type": "boolean",
+                  "description": "True when the cost is a guess, false once the supplier gave it. Left out, a line keeps its mark, so send false with a quoted cost. Needs a connection that includes costs."
+                },
                 "name": {
                   "type": "string",
                   "description": "What the supplier sees this line called, in place of the catalog name. The variant is added to it when the name does not say it."
@@ -2017,6 +2233,48 @@
         "openWorldHint": false,
         "destructiveHint": true,
         "idempotentHint": false
+      }
+    },
+    {
+      "name": "rr_set_order_spending_plan",
+      "description": "Set the freight the buyer expects on an order and the most they want to spend on it, freight included, in the order's currency. Send one or both; null removes one, and one left out is kept unless the order's currency changed since. The answer says how much of the order's cost is an estimate, what it comes to with freight, and what is left of the limit. Nothing is blocked by the limit, and the supplier never sees either amount. Works on any order that is not closed. Needs a key that includes costs.",
+      "category": "write",
+      "capability": "basic_write",
+      "toolGroup": "purchase_orders",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "po_id": {
+            "type": "string",
+            "description": "The purchase order id or its PO number."
+          },
+          "expected_freight": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Freight the buyer expects to pay. Null removes it."
+          },
+          "spending_limit": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0,
+            "description": "The most to spend on goods and freight together. Null removes it."
+          }
+        },
+        "required": [
+          "po_id"
+        ]
+      },
+      "annotations": {
+        "title": "Set an order's freight and spending limit",
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true
       }
     },
     {
@@ -3395,6 +3653,97 @@
       },
       "annotations": {
         "title": "Rename products",
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rr_replace_product",
+      "description": "Mark a product as the new version of an older one. The new product's forecast starts from the old one's sales until it has 90 days of its own, and the old one is discontinued, so it is no longer suggested for reorder. No stock moves: both keep their own. Call it with preview true first and show the user both effects. undo true with new_sku takes it back. Refused when the new product already takes its forecast from another product, and for kits. Needs the manager role.",
+      "category": "write",
+      "capability": "basic_write",
+      "toolGroup": "action_execution",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "new_sku": {
+            "type": "string",
+            "description": "SKU of the product that takes over."
+          },
+          "old_sku": {
+            "type": "string",
+            "description": "SKU of the product being replaced. Leave out with undo."
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "True shows what would change and saves nothing. Default false."
+          },
+          "undo": {
+            "type": "boolean",
+            "description": "True takes back the replacement new_sku stands in. Default false."
+          }
+        },
+        "required": [
+          "new_sku"
+        ]
+      },
+      "annotations": {
+        "title": "Replace a product with its new version",
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rr_update_supplier",
+      "description": "Correct a supplier's lead time or order minimums. Send only what changes. With preview true nothing is saved and the answer shows before and after. Orders already created keep their dates and quantities; suggestions follow the new values the next time they are worked out. timing_notes says when planning will not use the new lead time at once, or when some products have their own. Refused for a supplier whose orders send themselves: a person changes that one in ReplenishRadar. Needs the manager role. minimum_order_value needs a key that includes costs.",
+      "category": "write",
+      "capability": "basic_write",
+      "toolGroup": "purchase_orders",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "vendor_id": {
+            "type": "string",
+            "description": "The supplier's id, from rr_list_suppliers. Use this or supplier_name."
+          },
+          "supplier_name": {
+            "type": "string",
+            "description": "The supplier's name. If two share it, send vendor_id instead."
+          },
+          "lead_time_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999,
+            "description": "Days from placing an order to receiving it."
+          },
+          "minimum_units_per_product": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Fewest units of one product per order. 0 says there is no minimum."
+          },
+          "minimum_order_units": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Fewest units in a whole order. 0 removes the minimum."
+          },
+          "minimum_order_value": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Smallest order value, in the supplier's currency. 0 removes the minimum."
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "True shows what would change and saves nothing. Default false."
+          }
+        },
+        "required": []
+      },
+      "annotations": {
+        "title": "Correct a supplier's lead time or minimums",
         "readOnlyHint": false,
         "openWorldHint": false,
         "destructiveHint": true,
