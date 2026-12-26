@@ -55,6 +55,10 @@ When the spreadsheet comes back filled in, attach it to the order with `rr_get_p
 - Open one: `rr_list_purchase_order_documents` for the ids, then `rr_get_purchase_order_document`. The link downloads the file and works for an hour. If `added_by` is supplier and the file shows bank details, tell the seller to confirm them with the supplier before paying.
 - Attach one, such as label files: `rr_get_purchase_order_upload_link` with the file's name. If you can run commands and have the file, run the `example` with its path. Otherwise give the seller the `order_url` and say which file to add on the Documents tab. The file is not emailed to the supplier.
 
+## A spreadsheet of orders, stock or sales
+
+When the seller wants the data itself, for an accountant or a warehouse, call `rr_get_data_export`. The link works for an hour and anyone who has it can open the file. If `rows_written` is below `rows_found`, say the file was cut. For orders or sales, offer a shorter range. Stock takes no dates: say the file holds the first rows and the full list is in ReplenishRadar.
+
 ## Changing orders
 
 Before any change, show the seller exactly what will change and get a yes.

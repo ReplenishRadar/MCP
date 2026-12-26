@@ -15,13 +15,23 @@ Builds a reorder plan from the seller's own ReplenishRadar data: what is about t
    - This list leaves out products with too little sales history and products paused or discontinued. An empty list does not mean stock is healthy.
 3. **Get the suggested orders.** Call `rr_list_suggested_purchase_orders` (page through all of it). These are ReplenishRadar's suggestions built from risk, demand and supplier reliability. Use their quantities rather than computing your own.
 4. **Subtract what is already coming.** Call `rr_list_purchase_orders` with `status` set to `draft,sent`. If an at-risk product is already on an open order, show that order's number and status beside it instead of suggesting it again.
-5. **Add supplier context.** Call `rr_list_suppliers` for lead times. A product whose days until stockout is shorter than its supplier's lead time will run out before a new order can arrive: flag it.
+5. **Check for planned events.** Call `rr_list_sales_events`. When a promotion the seller has mentioned is not there, say the plan does not count it, and offer to save it with `rr_save_sales_event`.
+6. **Add supplier context.** Call `rr_list_suppliers` for lead times. A product whose days until stockout is shorter than its supplier's lead time will run out before a new order can arrive: flag it.
 
 ## The answer
 
 Group by supplier. For each supplier give a short table: product (name and SKU), days until stockout, suggested quantity, and anything already on order. Put the products that will run out before the lead time first. End with one line on how current the data is.
 
-Keep money out of the answer unless the seller asks for it. Cost and revenue figures appear only when the connection was approved with costs included.
+Keep money out of the answer unless the seller asks for it. When they ask whether a supplier has become more expensive, call `rr_list_supplier_price_increases`, and ask about any row with `check_units` before calling it an increase. Cost and revenue figures appear only when the connection was approved with costs included.
+
+## Changing how a product is planned
+
+Only when the seller asks:
+
+- Safety stock, days between orders, or no more reorders for one product: `rr_set_product_planning` with `preview` true. Show the earlier and new values, get a yes, then send it again without `preview`.
+- Pausing or discontinuing products: `rr_set_product_status`. Without `save` it only shows what would happen. Read out anything under `refused` or `still_excluded`.
+- An event that should no longer raise demand: `rr_remove_sales_event`.
+- When one of these is refused because a supplier's orders send themselves, say that a person has to make that change in ReplenishRadar. Do not look for another way to make it.
 
 ## Turning the plan into orders
 

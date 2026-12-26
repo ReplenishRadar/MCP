@@ -70,9 +70,9 @@ evaluating agent to the wrong conclusion about a real outage.
 ## Available Tools
 
 <!-- generated:tools:start -->
-86 tools. Generated from `tools.manifest.json`; do not edit by hand.
+114 tools. Generated from `tools.manifest.json`; do not edit by hand.
 
-### Read (49)
+### Read (64)
 
 Standard includes limited read API access. Growth adds diagnosis/status read tools.
 
@@ -127,8 +127,23 @@ Standard includes limited read API access. Growth adds diagnosis/status read too
 | `rr_get_amazon_shipment` | One shipment to Amazon with each product in it: units shipped, units Amazon counted, and units short. |
 | `rr_list_amazon_shortages` | List units Amazon lost, damaged or received short, as ReplenishRadar's checks recorded them: product, units, status, the deadline to claim and the claim's case id. |
 | `rr_get_supplier` | One supplier in full: contacts, the lead time that was set, the one measured from past orders and which of them planning uses, order minimums, how often deliveries were on time or late, how many products come from it, and its ordering rules. |
+| `rr_get_product` | One product by sku or item_id: status (active, paused, discontinued), whether it is stopped from reordering, order minimum, pack, multiple and lead time for its main supplier and each other supplier, cover and safety stock days, carton, the product its forecast borrows from, bins and return rate. |
+| `rr_list_suggested_matches` | List product records that may be the same product and are waiting for a person: suggested SKU matches (two sides) and open duplicate groups, each with its reason. |
+| `rr_list_sales_events` | List the dated events the store recorded, newest start first. |
+| `rr_list_transfers` | List stock transfers between the seller's locations, newest first: number, status, from, to, units planned, shipped, received and still on the way, method, carrier, dates and the Amazon shipments made from each. |
+| `rr_get_transfer` | One transfer with its pick list in shelf (bin) order. |
+| `rr_list_stock_counts` | List stock counts, newest first: location, status, how many product lines there are, how many are counted and how many differ from the expected figure. |
+| `rr_get_stock_count` | One stock count with its lines: counted, expected, difference and, where the connection includes costs, the difference valued at cost. |
+| `rr_list_held_stock` | List units received damaged or held for inspection on purchase orders and not yet resolved: product, location, order, reason and date received. |
+| `rr_list_amazon_storage` | List each Amazon SKU in the newest age report: units (estimated for today from the report), sales per day, units older than 180, 270 and 365 days now and in 30, 60 and 90 days, and ReplenishRadar's advice to remove, discount or hold. |
+| `rr_list_amazon_removals` | List Amazon removal orders, newest first: status, units asked, shipped, disposed and cancelled, and carrier and tracking per parcel. |
+| `rr_list_amazon_listing_problems` | List what Amazon reports as wrong with listings, grouped by cause, in Amazon's own words, with the listings affected and whether each cannot be bought or is hidden from search. |
+| `rr_list_supplier_price_increases` | List supplier prices that rose above everything paid to that supplier in the year before, read from purchase orders and accepted bills: old and new unit cost, percent change, extra cost a month, and each listing's margin before and now with the price that keeps it. |
+| `rr_list_returns` | Units returned per product over a window, most returned first, with units sold and the return rate. |
+| `rr_get_scenario` | What happens to one product if its demand changes by a percent, or its supplier takes some days longer: the day it runs out and the units to order, each as things are and in the scenario. |
+| `rr_get_data_export` | Make a CSV file of purchase orders (one row per order line), stock (one row per product and location, as of now) or daily sales, and return a download link that works for one hour. |
 
-### Basic write (Standard tier and up) (22)
+### Basic write (Standard tier and up) (35)
 
 Safe, low-blast-radius writes - no money or stock mutation.
 
@@ -156,6 +171,19 @@ Safe, low-blast-radius writes - no money or stock mutation.
 | `rr_rename_products` | Rename one or many products in ReplenishRadar, with a preview and an undo. |
 | `rr_replace_product` | Mark a product as the new version of an older one. |
 | `rr_update_supplier` | Correct a supplier's lead time or order minimums. |
+| `rr_create_supplier` | Add one supplier; check rr_list_suppliers first. |
+| `rr_create_product` | Add one product that no connected store carries, such as a new item being bought before it is listed. |
+| `rr_set_product_planning` | Set how one product is planned: safety stock days, days between orders, whether to stop reordering it, and a similar product whose sales a new product's forecast starts from. |
+| `rr_set_product_status` | Make up to 100 products active, paused or discontinued, or undo such a change with its operation_id. |
+| `rr_change_product_sku` | Change one product's SKU in ReplenishRadar, carrying its supplier terms, settings and history. |
+| `rr_save_sales_event` | Create a dated event, or change one by sending event_id with only what changes. |
+| `rr_remove_sales_event` | Remove a demand event, so the planner stops adding its demand. |
+| `rr_set_product_bin` | Set or clear the shelf or bin code of one product at one location. |
+| `rr_start_stock_count` | Open a stock count at one location, for the SKUs named or, with none, everything stocked there. |
+| `rr_create_transfer` | Create a draft transfer of stock between two locations that the seller asks for. |
+| `rr_correct_receipt_lot` | Correct the lot code or expiry date recorded on one receipt of a purchase order. |
+| `rr_prepare_stock_correction` | Prepare a correction of N units of one product at one location, with a reason, for a manager to confirm in ReplenishRadar. |
+| `rr_import_records` | Import CSV text. |
 
 ### Sensitive write (Growth tier and up) (15)
 

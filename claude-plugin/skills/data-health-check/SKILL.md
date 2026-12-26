@@ -19,11 +19,16 @@ Answers "can I trust these numbers?" and, for a new account, "what do I do next?
 3. Call `rr_get_store_health`. Each store has a diagnosis: `healthy`, `stale`, `sync_paused`, `pending_setup`, `error` or `disconnected`, with hours since its last sync.
 4. Call `rr_get_data_freshness` for how current stock, demand, risk and recommendations are against their thresholds.
 5. If the doubt is about one place, call `rr_list_locations`. `products_with_old_numbers` counts products there whose number is over 30 days old, and `never_counted` means nothing was ever entered.
-6. If something failed, call `rr_get_sync_status` for the recent sync runs and how each ended.
+6. If something failed, or a product is missing, call `rr_get_sync_status` for the recent sync runs and how each ended. Its `problems` names Shopify products that could not be saved and why, products Shopify has no SKU for, and stores a person must sign in to again. Products are not checked for a store in `stores_not_checked`. For a section named in `unread`, say it could not be checked.
+7. If an Amazon listing is not selling or cannot be found, call `rr_list_amazon_listing_problems`. Say there are no problems only when `no_problems_confirmed` is true.
 
 ## The answer
 
 One line per store: name, platform, diagnosis, last sync. Then the freshness concern if there is one. Then what the seller can do: reconnect a disconnected store in ReplenishRadar settings, or wait for a running sync.
+
+## Bringing in records
+
+To add suppliers, supplier terms, products or opening stock from a spreadsheet, call `rr_import_records` with the file's text and no `save`. Read out every row under `refused` with its line, and how many would be created. Only when the seller agrees, call it again with `save` true. Opening stock waits for a manager to confirm it in ReplenishRadar. For one record use `rr_create_supplier` or `rr_create_product`; the second needs the `preview_token` from its first answer. A SKU that was typed wrong is changed with `rr_change_product_sku`.
 
 ## Requesting a sync
 

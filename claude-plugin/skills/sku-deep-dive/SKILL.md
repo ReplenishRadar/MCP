@@ -14,7 +14,9 @@ A full picture of one product from the seller's ReplenishRadar data. Read-only.
 3. **Sales.** Call `rr_list_sales_history` with the `sku` and `granularity` set to `month` for the trend over the last 12 months. For the last few weeks, use the default daily rows with `days` up to 90.
 4. **Forecast.** Call `rr_get_demand_forecast` with the `sku` (default 30 days; set `window_days` if the seller asks for another horizon). Report the expected demand, whether a seasonal factor is pushing it up or down, and the track record: whether past forecasts beat a simple same-as-last-week baseline, or there is too little history to judge.
 5. **Risk and suggested order.** Call `rr_list_stockout_risks` with the `sku`. If the product is not in the result, it was not evaluated (too little history, or excluded from planning); say that rather than calling it safe.
-6. **Only if asked:** sales lost to stockouts (`rr_list_lost_sales` lists every product; find this one's row), open orders for it (`rr_list_purchase_orders`, then `rr_get_purchase_order`), alerts (`rr_list_alerts` with `sku`), or why it was not moved between locations (`rr_list_transfer_decisions` with `sku`).
+6. **How it is set up, only if asked.** Call `rr_get_product` with the `sku` for its order minimum, pack, lead time, suppliers, cover settings, bin and, for a kit, its components. A value whose `from` is `not_set` was never entered: say so and give `default_applied` as what is used instead.
+7. **A what-if, only if asked.** For "what if it sells 30 percent more" or "what if the delivery is two weeks late", call `rr_get_scenario` with `demand_change_percent` or `supplier_days_late`. Give both figures, as things are and in the scenario, and say they are estimates and that nothing was saved.
+8. **Only if asked:** sales lost to stockouts (`rr_list_lost_sales` lists every product; find this one's row), open orders for it (`rr_list_purchase_orders`, then `rr_get_purchase_order`), alerts (`rr_list_alerts` with `sku`), or why it was not moved between locations (`rr_list_transfer_decisions` with `sku`).
 
 ## The answer
 
