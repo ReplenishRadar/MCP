@@ -70,9 +70,9 @@ evaluating agent to the wrong conclusion about a real outage.
 ## Available Tools
 
 <!-- generated:tools:start -->
-77 tools. Generated from `tools.manifest.json`; do not edit by hand.
+86 tools. Generated from `tools.manifest.json`; do not edit by hand.
 
-### Read (43)
+### Read (49)
 
 Standard includes limited read API access. Growth adds diagnosis/status read tools.
 
@@ -90,6 +90,7 @@ Standard includes limited read API access. Growth adds diagnosis/status read too
 | `rr_list_supplier_credits` | List what a supplier owes the seller, newest first: each credit's amount, what is left, why, and the orders it was used on. |
 | `rr_list_purchase_order_documents` | List the documents attached to a purchase order, newest first. |
 | `rr_list_purchase_order_notes` | Get all notes for a purchase order, most recent first. |
+| `rr_get_upcoming_order_costs` | What goods still to arrive on sent orders will cost, order by order and by currency: due in 0 to 30, 31 to 60 and 61 to 90 days, later, past their date, or with no date. |
 | `rr_list_recommendations` | List recommendations: the buying and transfer work ReplenishRadar has prepared that is still waiting, as supplier orders, transfers between locations, or both. |
 | `rr_get_recommendation` | Get one recommendation with child item provenance, snapshots, linked execution records, and event history. |
 | `rr_list_transfer_decisions` | Why products were, or were not, moved between the seller's own locations on the last transfer run. |
@@ -97,6 +98,7 @@ Standard includes limited read API access. Growth adds diagnosis/status read too
 | `rr_get_inventory_position` | Get current inventory positions (on-hand, in-transit, sellable) for a SKU. |
 | `rr_get_demand_forecast` | Get demand forecast for a SKU including predicted demand, seasonal factors, and the item's forecast track record: whether its forecast has historically beaten a naive same-as-last-week baseline, or whether there is too little scored history to judge. |
 | `rr_list_products` | List inventory items with optional filters. |
+| `rr_list_locations` | List where the store keeps stock: each location's id, name, type, who keeps its numbers (shopify, amazon or hand), products and units there, and how old the numbers are. |
 | `rr_list_suppliers` | List suppliers with performance metrics. |
 | `rr_list_sales_history` | Get sales history rows, newest first, over a time period. |
 | `rr_list_top_sellers` | Get top-selling products ranked by units sold over the whole window, one row per product however many SKU labels its sales carry. |
@@ -121,13 +123,18 @@ Standard includes limited read API access. Growth adds diagnosis/status read too
 | `rr_evaluate_fit` | Check whether ReplenishRadar fits a seller from a few facts about their business, and get a fit verdict. |
 | `rr_submit_feedback` | Sends feedback the user has agreed to pass on to the ReplenishRadar product team, on the user's behalf. |
 | `rr_list_keep_back_rules` | List the keep-back rules a store has set: how many units, or how many days of the location's own sales, a location holds back before transfers and purchase orders may draw on its stock. |
+| `rr_list_amazon_shipments` | List the store's shipments to Amazon warehouses: status, carrier and tracking, dates, units shipped, units Amazon has counted and units still to come. |
+| `rr_get_amazon_shipment` | One shipment to Amazon with each product in it: units shipped, units Amazon counted, and units short. |
+| `rr_list_amazon_shortages` | List units Amazon lost, damaged or received short, as ReplenishRadar's checks recorded them: product, units, status, the deadline to claim and the claim's case id. |
+| `rr_get_supplier` | One supplier in full: contacts, the lead time that was set, the one measured from past orders and which of them planning uses, order minimums, how often deliveries were on time or late, how many products come from it, and its ordering rules. |
 
-### Basic write (Standard tier and up) (19)
+### Basic write (Standard tier and up) (22)
 
 Safe, low-blast-radius writes - no money or stock mutation.
 
 | Tool | Description |
 |------|-------------|
+| `rr_set_order_spending_plan` | Set the freight the buyer expects on an order and the most they want to spend on it, freight included, in the order's currency. |
 | `rr_add_purchase_order_note` | Add a note to a purchase order: context the seller wants kept on the order record (e.g., 'supplier confirmed lead time'). |
 | `rr_request_purchase_order_approval` | Ask a manager to approve a draft/review PO. |
 | `rr_record_proforma_invoice` | Record a supplier's proforma invoice (PI) on a purchase order: its number, date, total and payment terms. |
@@ -147,6 +154,8 @@ Safe, low-blast-radius writes - no money or stock mutation.
 | `rr_set_keep_back_rule` | Save a keep-back rule: hold back units, days of the location's own sales, or both at one location, so transfers and purchase orders leave that stock in place. |
 | `rr_remove_keep_back_rule` | Remove a keep-back rule so the location stops holding that stock back. |
 | `rr_rename_products` | Rename one or many products in ReplenishRadar, with a preview and an undo. |
+| `rr_replace_product` | Mark a product as the new version of an older one. |
+| `rr_update_supplier` | Correct a supplier's lead time or order minimums. |
 
 ### Sensitive write (Growth tier and up) (15)
 

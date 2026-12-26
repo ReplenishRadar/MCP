@@ -9,7 +9,7 @@ Answers "can I trust these numbers?" and, for a new account, "what do I do next?
 
 ## Steps
 
-1. If the seller asks which account this is, or a tool or a cost they expect is missing, call `rr_get_connection_access` and pass on its reason.
+1. If the seller asks which account this is, or a tool or a cost they expect is missing, call `rr_get_connection_access` and pass on its reason. Its `limits` say what is left on the plan; for one named in `could_not_read`, say it could not be read, never that nothing is used.
 2. Call `rr_get_setup_status`. If `next_step` is not `done`, tell the seller the one next step in plain words:
    - `connect_store`: connect a Shopify or Amazon store in ReplenishRadar.
    - `wait_for_sync`: the first import is still running; figures fill in as it finishes.
@@ -18,7 +18,8 @@ Answers "can I trust these numbers?" and, for a new account, "what do I do next?
    - `review_first_suggested_po`: the first suggested order is ready to review.
 3. Call `rr_get_store_health`. Each store has a diagnosis: `healthy`, `stale`, `sync_paused`, `pending_setup`, `error` or `disconnected`, with hours since its last sync.
 4. Call `rr_get_data_freshness` for how current stock, demand, risk and recommendations are against their thresholds.
-5. If something failed, call `rr_get_sync_status` for the recent sync runs and how each ended.
+5. If the doubt is about one place, call `rr_list_locations`. `products_with_old_numbers` counts products there whose number is over 30 days old, and `never_counted` means nothing was ever entered.
+6. If something failed, call `rr_get_sync_status` for the recent sync runs and how each ended.
 
 ## The answer
 
