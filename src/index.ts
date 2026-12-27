@@ -10,6 +10,7 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
+import { INSTRUCTIONS, SettingsError, callApi, readSettings, type Settings } from './bridge';
 
 type ToolDefinition = {
   name: string;
@@ -28,13 +29,16 @@ type ToolDefinition = {
   };
 };
 
-const API_KEY = process.env.REPLENISHRADAR_API_KEY;
-const BASE_URL = process.env.REPLENISHRADAR_API_URL || 'https://api.replenishradar.com';
-
-if (!API_KEY) {
-  console.error('Missing required environment variable: REPLENISHRADAR_API_KEY');
-  process.exit(1);
+function settingsOrExit(): Settings {
+  try {
+    return readSettings(process.env);
+  } catch (error) {
+    console.error(error instanceof SettingsError ? error.message : 'The ReplenishRadar settings could not be read.');
+    process.exit(1);
+  }
 }
+
+const SETTINGS = settingsOrExit();
 
 const TOOLS: ToolDefinition[] = [
   {
@@ -322,7 +326,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_list_purchase_order_changes",
-    "description": "List what changed on one purchase order, newest first: when, who did it, which assistant or connection it came through, and each field before and after (notes, supplier, destination, delivery date, and each line's quantity, name and cost). Use it to answer who changed an order or where something on it came from. earlier_version_kept false means the order was edited but its earlier version was not saved, so what changed is not known. Costs are left out for a connection that does not include them, and cost_changes_hidden counts them.",
+    "description": "List what changed on one purchase order, newest first: when, who did it, which assistant or connection it came through, and each field before and after (notes, supplier, destination, delivery date, and each line's quantity, name and cost). Use it to answer who changed an order or where something on it came from. earlier_version_kept false means the order was edited but its earlier version was not saved, so what changed is not known. Costs, and payment, credit, invoice, charge, spending limit and saved quote steps, are left out for a connection that does not include costs; cost_changes_hidden counts the cost changes.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1293,7 +1297,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_list_assistant_changes",
-    "description": "List what assistants changed in this store, newest first: API keys, ChatGPT and Claude connections, and the app's own assistant. Each row says which record, before and after, when, which assistant and who connected it. Use it to answer what an assistant did or who changed something. It does not list changes people made in the app, except putting one of these back. Cost and contact fields are left out; a note is shown as it was typed. The first page also names the assistants that made changes; pass one's assistant_id to see only its changes. A change made while you page may show only when you start again from the first page. A row with can_undo can be tried with rr_undo_assistant_change.",
+    "description": "List what assistants changed in this store, newest first: API keys, ChatGPT and Claude connections, and the app's own assistant. Each row says which record, before and after, when, which assistant and who connected it. Use it to answer what an assistant did or who changed something. It does not list changes people made in the app, except putting one of these back. Cost and contact fields are left out; a note is shown as it was typed. Payment, credit, invoice, charge, spending limit and saved quote changes are left out for a connection without costs. The first page also names the assistants that made changes; pass one's assistant_id to see only its changes. A change made while you page may show only when you start again from the first page. A row with can_undo can be tried with rr_undo_assistant_change.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1334,7 +1338,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_list_whats_new",
-    "description": "List what is new in this store since a time, oldest first: alerts and recommendations that opened, syncs that failed, supplier replies, and changes assistants made. Use it to follow a store without reading every list again: keep next_since from the last page and pass it as since next time, and nothing is missed or repeated. Each event says what happened, when, its status now and which tool reads it in full. An alert or a recommendation that was closed and opened again is new again. Events show about two minutes after they happen. left_out names any kind this connection may not read. It shows no costs.",
+    "description": "List what is new in this store since a time, oldest first: alerts and recommendations that opened, syncs that failed, supplier replies, and changes assistants made. Use it to follow a store without reading every list again: keep next_since from the last page and pass it as since next time, and nothing is missed or repeated. Each event says what happened, when, its status now and which tool reads it in full. An alert or a recommendation that was closed and opened again is new again. Events show about two minutes after they happen. left_out names any kind this connection may not read. It shows no costs, and leaves out payment, credit, invoice, charge, spending plan and saved quote changes for a connection without costs.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2684,7 +2688,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_send_purchase_order",
-    "description": "Send an approved PO: marks it sent (status='sent', sent_at=now) and emails the supplier the PO packet at the supplier's contact on file. Will fail if status is not 'approved' - use rr_request_purchase_order_approval first. The response's delivery and supplier_delivery_status say what happened to the email, one of six values: pending (being sent), emailed, partial (some recipients only), queued (will send after the recipient's quiet hours), unknown (could not confirm, check with the supplier before resending) or failed. Calling it again on a sent PO sends nothing. To email an already-sent PO's supplier again, pass resend: true: a failed email, or the recipients a partial one missed, are sent again; when the supplier may already have it (emailed or unknown) nothing is sent unless confirm_possible_duplicate is also true, so check with the user first; while queued or pending a resend is refused. message_to_supplier puts the seller's own words at the top of that email: show them the exact text first. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the supplier email did not go out.",
+    "description": "Send an approved PO: marks it sent (status='sent', sent_at=now) and emails the supplier the PO packet at the supplier's contact on file. Will fail if status is not 'approved' - use rr_request_purchase_order_approval first. The response's delivery and supplier_delivery_status say what happened to the email, one of six values: pending (being sent), emailed, partial (some recipients only), queued (will send after the recipient's quiet hours), unknown (could not confirm, check with the supplier before resending) or failed. Calling it again on a sent PO sends nothing. To email an already-sent PO's supplier again, pass resend: true: a failed email, or the recipients a partial one missed, are sent again; when the supplier may already have it (emailed or unknown) nothing is sent unless confirm_possible_duplicate is also true, so check with the user first; while queued or pending a resend is refused. The email says the standard sentence, or on a resend the words a person typed for the last one. It takes no words from you: to add a message, the seller sends the order from its page in ReplenishRadar. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the supplier email did not go out.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2703,11 +2707,6 @@ const TOOLS: ToolDefinition[] = [
         "confirm_possible_duplicate": {
           "type": "boolean",
           "description": "With resend: true, send even though the supplier may already have this order (delivery emailed, partial or unknown). Only after the user has confirmed it."
-        },
-        "message_to_supplier": {
-          "type": "string",
-          "maxLength": 2000,
-          "description": "Plain text the supplier reads first, in place of the standard sentence; line breaks are kept. On a resend, leave it out to repeat the last email's words, or send an empty string for the standard sentence."
         }
       },
       "required": [
@@ -2786,7 +2785,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_record_purchase_order_payment",
-    "description": "Record a payment the seller has already made to a supplier for a purchase order: a deposit, a balance or the full amount. It moves no money. The supplier is emailed only when notify_supplier is true: a link showing the order's payments, asking whether this one arrived. An amount already recorded on the order is refused until the seller says it is another payment. A balance or full payment can wait for a matched supplier invoice; rr_get_purchase_order_payments says so beforehand. Needs a connection that includes costs. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing.",
+    "description": "Record a payment the seller has already made to a supplier for a purchase order: a deposit, a balance or the full amount. It moves no money. The supplier is emailed only when notify_supplier is true: a link showing the order's payments, asking whether this one arrived, sent only to an address a person confirmed and while the store lets assistants email suppliers (the payment is recorded either way). An amount already recorded on the order is refused until the seller says it is another payment. A balance or full payment can wait for a matched supplier invoice; rr_get_purchase_order_payments says so beforehand. Needs a connection that includes costs. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3292,6 +3291,70 @@ const TOOLS: ToolDefinition[] = [
     }
   },
   {
+    "name": "rr_email_supplier_quote_request",
+    "description": "Email a supplier a request for a quote on a draft or suggested purchase order. The email uses fixed words and carries a private link the supplier answers through; it goes to the supplier's contact on file, and only when a person has confirmed that address. Assistants may email one supplier 3 requests in 24 hours, one store 25, one order 3 in total, and not within 72 hours of another email about the same order. Replies go to a person's inbox, which the answer names. Call it with preview: true first: that sends nothing and says whether a send would work and what it would do. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the email did not go out. Later it is a new request.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "po_id": {
+          "type": "string",
+          "description": "The purchase order id or its PO number."
+        },
+        "preview": {
+          "type": "boolean",
+          "default": false
+        },
+        "ask_again": {
+          "type": "boolean",
+          "default": false,
+          "description": "Send even though a request already went to this supplier. Only after the user has checked the inbox the earlier answer named."
+        }
+      },
+      "required": [
+        "po_id"
+      ]
+    },
+    "annotations": {
+      "title": "Email the supplier a request for a quote",
+      "readOnlyHint": false,
+      "openWorldHint": true,
+      "destructiveHint": true,
+      "idempotentHint": false
+    }
+  },
+  {
+    "name": "rr_remind_supplier",
+    "description": "Remind a supplier of the one step they owe on a purchase order that ReplenishRadar emailed to them: an answer to the order, when the goods will be ready, or the shipment and its tracking. ReplenishRadar chooses the step and the words. The email carries a private link to the page that records the step and goes only to an address a person has confirmed. It never asks about a payment. A reminder can go 3 days after an order was emailed with no answer, once the order's expected date has passed, or 7 days after the goods' recorded ready date; not within 72 hours of another email about the order, 3 times for one step, and within the daily limits shared with requests for quotes (3 to one supplier and 25 for the store in 24 hours). Replies go to a person's inbox, which the answer names. Call it with preview: true first: that sends nothing and says which step is owed, whether a send would work and when one could. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the email did not go out. Later it is a new request.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "po_id": {
+          "type": "string",
+          "description": "The purchase order id or its PO number."
+        },
+        "preview": {
+          "type": "boolean",
+          "default": false
+        },
+        "remind_again": {
+          "type": "boolean",
+          "default": false,
+          "description": "Send even though a reminder for this step already went to this supplier. Only after the user has checked the inbox the earlier answer named."
+        }
+      },
+      "required": [
+        "po_id"
+      ]
+    },
+    "annotations": {
+      "title": "Remind the supplier of the step they owe",
+      "readOnlyHint": false,
+      "openWorldHint": true,
+      "destructiveHint": true,
+      "idempotentHint": false
+    }
+  },
+  {
     "name": "rr_read_supplier_quote",
     "description": "Read the quote spreadsheet a supplier filled in, once it is attached to the order (rr_get_purchase_order_upload_link attaches one). Without save it changes nothing: it answers with each line's price, the freight, lead time and currency, the rows it could not read (problems) and the lines with no price (unpriced). With save true it becomes the supplier's reply, for a person to accept in ReplenishRadar; the order does not change. If a save is refused because a reply is already waiting, it may be the one you saved: check rr_list_supplier_replies. Works on a draft or approved order, with the spreadsheet rr_get_purchase_order_pdf makes. Needs a connection that includes costs.",
     "inputSchema": {
@@ -3353,7 +3416,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_undo_assistant_change",
-    "description": "Put back one change an assistant made: a stock count (stock_set), a dismissed alert, or a dismissed or closed recommendation. Read rr_list_assistant_changes first and pass the id of a row whose can_undo is true. Undoing a count takes back that count's own difference and keeps units received or shipped since. It is refused, with the reason, when the stock was counted, confirmed or synced again since, or when the alert or the recommendation changed since or can no longer be acted on. Undoing a stock count needs what setting stock needs. Other kinds of change have no undo.",
+    "description": "Put back one change an assistant made: a dismissed alert, or a dismissed or closed recommendation. Read rr_list_assistant_changes first and pass the id of a row whose can_undo is true. It is refused, with the reason, when the alert or the recommendation changed since or can no longer be acted on. A stock figure is never put back here: a manager undoes that in ReplenishRadar. Other kinds of change have no undo.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3530,7 +3593,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_create_location",
-    "description": "Create a manual stocking location: a warehouse, 3PL, WFS, in-transit or inbound location, with an optional address. Refused when an active location already has the name. It adds the location only; set its stock with rr_set_stock_at_location. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing.",
+    "description": "Create a manual stocking location: a warehouse, 3PL, WFS, in-transit or inbound location, with an optional address. Refused when an active location already has the name. It adds the location only. For a warehouse or 3PL, rr_set_stock_at_location prepares its stock for a manager to confirm; stock at a WFS, in-transit or inbound location is set in ReplenishRadar. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3589,7 +3652,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_set_stock_at_location",
-    "description": "Set the on-hand quantity of one SKU at one manual location to an absolute number, replacing the stored count. Call it with preview true first and confirm the number with the user: a sale recorded since the last count is overwritten. System and inactive locations are refused, and so is stock a live collection holds. Use it only for a new total the seller states. When units were damaged, lost, returned or found, never work out a total: use rr_prepare_stock_correction, which a manager confirms. To count a shelf or a whole location use rr_start_stock_count (Standard plan and up). An identical repeat within a minute returns the first result (already_done). An answer that an earlier change has not finished means this quantity was NOT applied: resend it after the wait it names.",
+    "description": "Give the total the seller counted for one SKU at one manual location. It changes no stock: it prepares a correction for the difference between that total and what ReplenishRadar holds, for a manager to confirm in ReplenishRadar. The difference is taken when you call it, so give a count made just now: what sold since an older count would be put back. What sells or arrives after it is prepared is kept. A total that matches what is held prepares nothing. Refused while another correction for the product is waiting at that location, for a location whose stock Shopify keeps, Amazon's stock, a supplier's stock, kits, and a WFS, in-transit or inbound location, whose stock the seller sets in ReplenishRadar. Call it with preview true first and confirm the number with the user. When units were damaged, lost, returned or found, give those units to rr_prepare_stock_correction instead of a total. To count a shelf or a whole location use rr_start_stock_count (Standard plan and up). Give the seller the review_url. The same count again while its correction waits and the stock has not moved answers with the one already waiting.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3608,11 +3671,11 @@ const TOOLS: ToolDefinition[] = [
         "quantity": {
           "type": "integer",
           "minimum": 0,
-          "description": "The new on-hand quantity, 0 or more."
+          "description": "The total the seller counted, 0 or more."
         },
         "preview": {
           "type": "boolean",
-          "description": "True to see the stored count now and what it would become, or the reason the set would be refused. Nothing is saved. Default false, which sets the stock."
+          "description": "True to see what is held now and the correction that would be prepared, or why not. Nothing is saved. Default false, which prepares it."
         }
       },
       "required": [
@@ -3621,10 +3684,10 @@ const TOOLS: ToolDefinition[] = [
       ]
     },
     "annotations": {
-      "title": "Set stock at location",
+      "title": "Prepare a counted stock total for approval",
       "readOnlyHint": false,
       "openWorldHint": false,
-      "destructiveHint": true,
+      "destructiveHint": false,
       "idempotentHint": false
     }
   },
@@ -3680,7 +3743,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_trigger_sync",
-    "description": "Trigger an inventory sync for a connected Shopify or Amazon store. Skipped if a sync ran in the last 5 minutes for this connector type. Returns {status: 'queued'|'skipped', sync_event_id, requested_store_id, blocking_sync_event_id, message}. Pass sync_event_id to rr_get_sync_status to follow the request; sync_run_id is not known at queue time and is always null here. skipped: 'fba_inventory_not_applicable' is permanent for that store (Amazon gives it no FBA inventory access), so a repeat request returns the same answer.",
+    "description": "Trigger an inventory sync for a connected Shopify or Amazon store. Skipped if a sync ran in the last 5 minutes for this connector type. Returns {status: 'queued'|'skipped', sync_event_id, requested_store_id, blocking_sync_event_id, message}. Pass sync_event_id to rr_get_sync_status to follow the request; sync_run_id is not known at queue time and is always null here. skipped: 'fba_inventory_not_applicable' means that store has no FBA; its product list is requested instead, and a repeat within 10 minutes does nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4880,32 +4943,10 @@ const TOOLS: ToolDefinition[] = [
   }
 ];
 
-async function callApi(toolName: string, input: Record<string, unknown>): Promise<unknown> {
-  const resp = await fetch(
-    `${BASE_URL}/api/mcp/call`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${API_KEY}`,
-      },
-      body: JSON.stringify({ tool: toolName, input }),
-    },
-  );
-
-  if (!resp.ok) {
-    const errorBody = await resp.text();
-    throw new Error(`API error ${resp.status}: ${errorBody}`);
-  }
-
-  const data = await resp.json() as { result: unknown };
-  return data.result;
-}
-
 async function main() {
   const server = new Server(
-    { name: 'replenishradar', version: '1.20.0' },
-    { capabilities: { tools: {} } },
+    { name: 'replenishradar', version: '1.22.1' },
+    { capabilities: { tools: {} }, instructions: INSTRUCTIONS },
   );
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
@@ -4915,7 +4956,7 @@ async function main() {
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const { name, arguments: args } = request.params;
     try {
-      const result = await callApi(name, (args as Record<string, unknown>) || {});
+      const result = await callApi(SETTINGS, name, (args as Record<string, unknown>) || {});
       return {
         content: [{ type: 'text', text: JSON.stringify(result) }],
       };

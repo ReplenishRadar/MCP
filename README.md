@@ -70,7 +70,7 @@ evaluating agent to the wrong conclusion about a real outage.
 ## Available Tools
 
 <!-- generated:tools:start -->
-119 tools. Generated from `tools.manifest.json`; do not edit by hand.
+121 tools. Generated from `tools.manifest.json`; do not edit by hand.
 
 ### Read (64)
 
@@ -156,7 +156,7 @@ Safe, low-blast-radius writes - no money or stock mutation.
 | `rr_prepare_purchase_order_receipt` | Prepare the receipt of a delivered purchase order for a person to check and confirm in ReplenishRadar. |
 | `rr_get_purchase_order_upload_link` | Get a one-time address that attaches one file to a purchase order: send the file there as the body within 15 minutes, with the headers in the answer. |
 | `rr_add_recommendation_note` | Add a note to a recommendation: context the seller wants kept on the recommendation itself rather than on a purchase order. |
-| `rr_undo_assistant_change` | Put back one change an assistant made: a stock count (stock_set), a dismissed alert, or a dismissed or closed recommendation. |
+| `rr_undo_assistant_change` | Put back one change an assistant made: a dismissed alert, or a dismissed or closed recommendation. |
 | `rr_dismiss_recommendation` | Dismiss a recommendation when the seller decides no buyer work is needed. |
 | `rr_preview_recommendation` | Preview a recommendation before acting on it: its kind, status, products, supplier and locations, and its current updated_at. |
 | `rr_create_draft_from_recommendation` | Turn a recommendation into its draft purchase order or draft transfer, for a person to review. |
@@ -190,7 +190,7 @@ Safe, low-blast-radius writes - no money or stock mutation.
 | `rr_prepare_stock_correction` | Prepare a correction of N units of one product at one location, with a reason, for a manager to confirm in ReplenishRadar. |
 | `rr_import_records` | Import CSV text. |
 
-### Sensitive write (Growth tier and up) (15)
+### Sensitive write (Growth tier and up) (17)
 
 Money / stock mutation.
 
@@ -207,9 +207,11 @@ Money / stock mutation.
 | `rr_enter_supplier_invoice` | Enter a supplier's invoice for a purchase order and see whether it matches what was ordered and received. |
 | `rr_add_purchase_order_charge` | Add a charge to a purchase order beside its goods, such as freight or duty, and spread it over the lines. |
 | `rr_create_supplier_link` | Make a private link a supplier opens to answer one purchase order without signing in. |
+| `rr_email_supplier_quote_request` | Email a supplier a request for a quote on a draft or suggested purchase order. |
+| `rr_remind_supplier` | Remind a supplier of the one step they owe on a purchase order that ReplenishRadar emailed to them: an answer to the order, when the goods will be ready, or the shipment and its tracking. |
 | `rr_read_supplier_quote` | Read the quote spreadsheet a supplier filled in, once it is attached to the order (rr_get_purchase_order_upload_link attaches one). |
 | `rr_create_location` | Create a manual stocking location: a warehouse, 3PL, WFS, in-transit or inbound location, with an optional address. |
-| `rr_set_stock_at_location` | Set the on-hand quantity of one SKU at one manual location to an absolute number, replacing the stored count. |
+| `rr_set_stock_at_location` | Give the total the seller counted for one SKU at one manual location. |
 | `rr_trigger_sync` | Trigger an inventory sync for a connected Shopify or Amazon store. |
 <!-- generated:tools:end -->
 

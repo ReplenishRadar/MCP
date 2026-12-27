@@ -1,6 +1,6 @@
 ---
 name: purchase-order-follow-through
-description: Review, update, approve and send purchase orders in ReplenishRadar. Use when the seller asks about open or late purchase orders, what is on a PO, whether a supplier got or answered an order, where an order is or when it arrives, what is still owed on it, which orders wait for approval, wants the order or a quote request as a file for the supplier, wants to add a note, change a draft, request approval, send an order to a supplier, record a proforma invoice, a payment, a supplier invoice, a freight or duty charge or a credit the supplier owes, cancel an order, or import orders from a spreadsheet.
+description: Review, update, approve and send purchase orders in ReplenishRadar. Use when the seller asks about open or late purchase orders, what is on a PO, whether a supplier got or answered an order, where an order is or when it arrives, what is still owed on it, which orders wait for approval, wants the order or a quote request as a file for the supplier, wants to add a note, change a draft, request approval, send an order to a supplier, email a supplier for a quote, remind or chase a supplier about a sent order, record a proforma invoice, a payment, a supplier invoice, a freight or duty charge or a credit the supplier owes, cancel an order, or import orders from a spreadsheet.
 ---
 
 # Purchase order follow-through
@@ -19,7 +19,16 @@ Purchase orders move draft, approved, sent, then confirmed or proforma-received,
 
 ## Getting prices from a supplier
 
-An order the supplier does not have yet can go out for a quote in two ways. Neither emails anyone; the seller passes it on.
+An order the supplier does not have yet can go out for a quote by email, or as a link or a file the seller passes on.
+
+To email it, on a draft or suggested order, use `rr_email_supplier_quote_request`. It emails a person outside ReplenishRadar and cannot be recalled.
+
+1. Call it with `preview` true. If `allowed` is false, give the seller the reason and the next step, and do not try to get round it. Never write or change a supplier's address to make it go.
+2. Show the seller the supplier, the address when the answer has one, the subject, what the link shows and whose inbox gets the reply, and get a yes.
+3. Call it without `preview`. Report what the answer says happened: when it says the email may have gone, say so and do not ask again yet. Say whose inbox the answer names for replies.
+4. If it says a request already went, ask the seller to check that inbox, and only then pass `ask_again` true.
+
+To pass it on instead, neither of these emails anyone:
 
 - **A link**: `rr_create_supplier_link`. The supplier opens a page and types prices there. On a draft it asks for a quote and never shows the seller's costs. Say that anyone who has the link can open it.
 - **A spreadsheet**: `rr_get_purchase_order_pdf` with `document_type` `quote_request` and `format` `xlsx`.
@@ -41,6 +50,15 @@ When the spreadsheet comes back filled in, ask the seller to upload it on the or
 - Expected freight or a budget: `rr_set_order_spending_plan`. Report `left_to_spend`, or how far over the limit the order is, and that the limit does not stop the order from being sent. It is never on anything the supplier gets.
 - Correcting a lead time or an order minimum: `rr_update_supplier` with `preview` true, show before and after, then send it again without `preview`. Pass on `timing_notes`.
 - What orders on the way will cost: `rr_get_upcoming_order_costs`. Call it the cost of goods still to arrive, never what is owed. When `alerts` has a cash alert, explain it with that alert's own numbers and do not add them to the totals.
+
+## Reminding a supplier
+
+When the supplier owes a step on an order that ReplenishRadar emailed them, use `rr_remind_supplier`. It emails a person outside ReplenishRadar and cannot be recalled. ReplenishRadar chooses the step (an answer, when the goods will be ready, or the shipment) and the words, and it never asks about a payment.
+
+1. Call it with `preview` true. If it says a send would not work, give the seller the reason and the next step, and when one could go if the answer says. Do not try to get round it, and never write or change a supplier's address to make it go.
+2. Show the seller the step and the sentence the supplier will read, the supplier, the address when the answer has one, the subject and whose inbox gets the reply, and get a yes. Pass on any note in the answer.
+3. Call it without `preview`. Report what the answer says happened: when it says the email may have gone, say so and do not remind again yet.
+4. If it says a reminder for this step already went, ask the seller to check the inbox it names, and only then pass `remind_again` true.
 
 ## Getting a file for the supplier
 
@@ -116,9 +134,9 @@ Sending emails a person outside ReplenishRadar and cannot be recalled.
 
 1. Read the order with `rr_get_purchase_order`. It must be approved. If it is a draft, offer `rr_request_purchase_order_approval` instead.
 2. Show the seller the supplier, the lines and quantities, and ask them to confirm sending.
-3. If the seller wants to say something to the supplier, draft it, show them the exact text, and pass it as `message_to_supplier`. It takes the place of the email's opening sentence.
+3. The email says a standard sentence and takes no words from you. If the seller wants to say something to the supplier, they send the order from its page in ReplenishRadar and type the message there.
 4. Call `rr_send_purchase_order` with the `po_id`. Report `supplier_delivery_status`.
-5. To email an already-sent order again, pass `resend` true. If the status was `emailed`, `partial` or `unknown`, the supplier may already have it: ask the seller before also passing `confirm_possible_duplicate` true. A resend repeats the last email's words unless you pass new ones.
+5. To email an already-sent order again, pass `resend` true. If the status was `emailed`, `partial` or `unknown`, the supplier may already have it: ask the seller before also passing `confirm_possible_duplicate` true. A resend repeats the words a person typed for the last email, if there were any.
 
 ## When something is refused
 
