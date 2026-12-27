@@ -19,21 +19,21 @@ Purchase orders move draft, approved, sent, then confirmed or proforma-received,
 
 ## Getting prices from a supplier
 
-An order the supplier does not have yet can go out for a quote by email, or as a link or a file the seller passes on.
+An order the supplier does not have yet can go out for a quote by email, or as a page or a file the seller passes on.
 
 To email it, on a draft or suggested order, use `rr_email_supplier_quote_request`. It emails a person outside ReplenishRadar and cannot be recalled.
 
 1. Call it with `preview` true. If `allowed` is false, give the seller the reason and the next step, and do not try to get round it. Never write or change a supplier's address to make it go.
-2. Show the seller the supplier, the address when the answer has one, the subject, what the link shows and whose inbox gets the reply, and get a yes.
+2. Show the seller the supplier, the address when the answer has one, the subject, what the supplier will see and whose inbox gets the reply, and get a yes.
 3. Call it without `preview`. Report what the answer says happened: when it says the email may have gone, say so and do not ask again yet. Say whose inbox the answer names for replies.
 4. If it says a request already went, ask the seller to check that inbox, and only then pass `ask_again` true.
 
 To pass it on instead, neither of these emails anyone:
 
-- **A link**: `rr_create_supplier_link`. The supplier opens a page and types prices there. On a draft it asks for a quote and never shows the seller's costs. Say that anyone who has the link can open it.
+- **A page the supplier fills in**: the supplier page tool makes one. The supplier opens it and types prices there. On a draft it asks for a quote and never shows the seller's costs. Say that anyone who gets the page can open it without signing in, including anyone it is forwarded to.
 - **A spreadsheet**: `rr_get_purchase_order_pdf` with `document_type` `quote_request` and `format` `xlsx`.
 
-When the spreadsheet comes back filled in, ask the seller to upload it on the order's Supplier Response tab in ReplenishRadar, which reads it there. If it is already among the order's files:
+When the spreadsheet comes back filled in, ask the seller to add it on the order's Supplier Response tab in ReplenishRadar, which reads it there. If it is already among the order's files:
 
 1. Find its id with `rr_list_purchase_order_documents`, then call `rr_read_supplier_quote` without `save`.
 2. Read the seller the prices and every row under `problems`. Never fill in a price for a row it could not read. `unpriced` names the lines left blank.
@@ -62,7 +62,7 @@ When the supplier owes a step on an order that ReplenishRadar emailed them, use 
 
 ## Getting a file for the supplier
 
-`rr_get_purchase_order_pdf` returns a link that downloads a PDF, or a spreadsheet with `format` `xlsx`, for one hour. Nothing is sent to the supplier: give the seller the link.
+`rr_get_purchase_order_pdf` returns the order as a PDF, or as a spreadsheet with `format` `xlsx`, for the seller to open within one hour. Nothing is sent to the supplier: pass the seller what the answer gives them to open.
 
 - To ask for a price, use `document_type` `quote_request`. It is titled as a request for quote and never shows the seller's costs. Notes are left out, because a note can mention a price: read them before passing `include_notes` true.
 - For an approved order, use `document_type` `purchase_order`. A draft is refused; offer approval or a quote request instead.
@@ -70,13 +70,13 @@ When the supplier owes a step on an order that ReplenishRadar emailed them, use 
 
 ## Files attached to an order
 
-- Open one: `rr_list_purchase_order_documents` for the ids, then `rr_get_purchase_order_document`. The link downloads the file and works for an hour. If `added_by` is supplier and the file shows bank details, tell the seller to confirm them with the supplier before paying.
+- Open one: `rr_list_purchase_order_documents` for the ids, then `rr_get_purchase_order_document`. What it returns opens the file and works for an hour. If `added_by` is supplier and the file shows bank details, tell the seller to confirm them with the supplier before paying.
 - Attach one, such as label files: the seller adds it in ReplenishRadar, on the order's Documents tab. Say which file and which order. The file is not emailed to the supplier.
-- Remove one, such as a wrong upload: `rr_remove_purchase_order_document`, first without `save` to show which file it is. The file is deleted for good, so get a yes before sending it with `save` true.
+- Remove one, such as a wrong file: `rr_remove_purchase_order_document`, first without `save` to show which file it is. The file is deleted for good, so get a yes before sending it with `save` true.
 
 ## A spreadsheet of orders, stock or sales
 
-When the seller wants the data itself, for an accountant or a warehouse, call `rr_get_data_export`. The link works for an hour and anyone who has it can open the file. If `rows_written` is below `rows_found`, say the file was cut. For orders or sales, offer a shorter range. Stock takes no dates: say the file holds the first rows and the full list is in ReplenishRadar.
+When the seller wants the data itself, for an accountant or a warehouse, call `rr_get_data_export`. What it returns works for an hour and anyone who has it can open the file. If `rows_written` is below `rows_found`, say the file was cut. For orders or sales, offer a shorter range. Stock takes no dates: say the file holds the first rows and the full list is in ReplenishRadar.
 
 ## Changing orders
 
