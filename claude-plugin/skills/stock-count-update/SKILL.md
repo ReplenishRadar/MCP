@@ -11,7 +11,7 @@ Setting a count overwrites the stored number. A sale recorded since the count ca
 
 ## Counting a shelf or a whole location
 
-When the seller wants to count many products, count a shelf, or do a stocktake or cycle count, point them to **Stock counts** in the ReplenishRadar app instead of setting numbers here one by one. There, counters scan with a phone camera or scanner, a manager reviews each difference before anything changes, and approving sets the counted quantities in ReplenishRadar and, at a Shopify location, in Shopify. To see how a count is going, call `rr_list_stock_counts`, and `rr_get_stock_count` with its `count_id` for what was counted. If `expected_visible` is false, the count is blind and whoever set up this connection is not a manager: say the expected figures are hidden, not missing. To open one, call `rr_start_stock_count` with the location, and the `skus` if only some products are to be counted. Give the seller the `page`, and name anything in `left_out`. Approving a count is done by a manager in the app. Use the steps below for a single correction the seller states.
+When the seller wants to count many products, count a shelf, or do a stocktake or cycle count, point them to **Stock counts** in the ReplenishRadar app instead of setting numbers here one by one. There, counters scan with a phone camera or scanner, a manager reviews each difference before anything changes, and approving sets the counted quantities in ReplenishRadar and, at a Shopify location, in Shopify. To see how a count is going, call `rr_list_stock_counts`, and `rr_get_stock_count` with its `count_id` for what was counted. If `expected_visible` is false, the count is blind and whoever set up this connection is not a manager: say the expected figures are hidden, not missing. To open one, call `rr_start_stock_count` with the location, and the `skus` if only some products are to be counted. Give the seller the `page`, and name anything in `left_out`. Approving a count is done by a manager in the app. To stop a count that is no longer wanted, call `rr_cancel_stock_count` with the `reason`, first without `save`; if `already_in_stock` lists anything, say that those lines changed stock and stay changed. Use the steps below for a single correction the seller states.
 
 ## Units damaged, lost, returned or found
 
@@ -54,6 +54,8 @@ Only when the seller asks for a new one:
 3. Set `is_default` only when the seller says this should be their default hand-managed location.
 
 A new location starts with no stock. Set counts for it with the steps above.
+
+A location the seller no longer uses is switched off with `rr_set_location_active` and `active` false, first without `save`. It is refused while the place holds units or is on an open order, transfer or count: read out `in_the_way`, and never set stock to zero to get past it. `active` true switches it back on.
 
 ## Rules that keep the answer honest
 

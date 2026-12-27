@@ -70,7 +70,7 @@ evaluating agent to the wrong conclusion about a real outage.
 ## Available Tools
 
 <!-- generated:tools:start -->
-114 tools. Generated from `tools.manifest.json`; do not edit by hand.
+119 tools. Generated from `tools.manifest.json`; do not edit by hand.
 
 ### Read (64)
 
@@ -120,7 +120,7 @@ Standard includes limited read API access. Growth adds diagnosis/status read too
 | `rr_get_memory_entry` | Read one saved memory entry by namespace and key. |
 | `rr_list_memory_entries` | List the entries stored under a memory namespace, most recently updated first. |
 | `rr_search_knowledge` | Search the ReplenishRadar knowledge base for product features, best practices, and inventory management concepts: the answers the seller's live data does not hold. |
-| `rr_evaluate_fit` | Check whether ReplenishRadar fits a seller from a few facts about their business, and get a fit verdict. |
+| `rr_evaluate_fit` | Check whether ReplenishRadar fits a seller from a few facts about their business, and get a fit verdict with the plan and its price. |
 | `rr_submit_feedback` | Sends feedback the user has agreed to pass on to the ReplenishRadar product team, on the user's behalf. |
 | `rr_list_keep_back_rules` | List the keep-back rules a store has set: how many units, or how many days of the location's own sales, a location holds back before transfers and purchase orders may draw on its stock. |
 | `rr_list_amazon_shipments` | List the store's shipments to Amazon warehouses: status, carrier and tracking, dates, units shipped, units Amazon has counted and units still to come. |
@@ -143,7 +143,7 @@ Standard includes limited read API access. Growth adds diagnosis/status read too
 | `rr_get_scenario` | What happens to one product if its demand changes by a percent, or its supplier takes some days longer: the day it runs out and the units to order, each as things are and in the scenario. |
 | `rr_get_data_export` | Make a CSV file of purchase orders (one row per order line), stock (one row per product and location, as of now) or daily sales, and return a download link that works for one hour. |
 
-### Basic write (Standard tier and up) (35)
+### Basic write (Standard tier and up) (40)
 
 Safe, low-blast-radius writes - no money or stock mutation.
 
@@ -182,6 +182,11 @@ Safe, low-blast-radius writes - no money or stock mutation.
 | `rr_start_stock_count` | Open a stock count at one location, for the SKUs named or, with none, everything stocked there. |
 | `rr_create_transfer` | Create a draft transfer of stock between two locations that the seller asks for. |
 | `rr_correct_receipt_lot` | Correct the lot code or expiry date recorded on one receipt of a purchase order. |
+| `rr_archive_supplier` | Archive one supplier, so nothing new is ordered from it, or bring an archived one back with restore true. |
+| `rr_remove_product` | Remove one product from the catalog, for example one added by mistake, or bring a removed one back with restore true. |
+| `rr_set_location_active` | Switch a location the seller manages by hand off, or back on. |
+| `rr_cancel_stock_count` | Cancel a stock count that is not finished, so its products can be counted again. |
+| `rr_remove_purchase_order_document` | Remove one file attached to a purchase order, whoever attached it. |
 | `rr_prepare_stock_correction` | Prepare a correction of N units of one product at one location, with a reason, for a manager to confirm in ReplenishRadar. |
 | `rr_import_records` | Import CSV text. |
 
@@ -203,7 +208,7 @@ Money / stock mutation.
 | `rr_add_purchase_order_charge` | Add a charge to a purchase order beside its goods, such as freight or duty, and spread it over the lines. |
 | `rr_create_supplier_link` | Make a private link a supplier opens to answer one purchase order without signing in. |
 | `rr_read_supplier_quote` | Read the quote spreadsheet a supplier filled in, once it is attached to the order (rr_get_purchase_order_upload_link attaches one). |
-| `rr_create_location` | Create a manual stocking location: a warehouse, 3PL, FBA, WFS, in-transit or inbound location, with an optional address. |
+| `rr_create_location` | Create a manual stocking location: a warehouse, 3PL, WFS, in-transit or inbound location, with an optional address. |
 | `rr_set_stock_at_location` | Set the on-hand quantity of one SKU at one manual location to an absolute number, replacing the stored count. |
 | `rr_trigger_sync` | Trigger an inventory sync for a connected Shopify or Amazon store. |
 <!-- generated:tools:end -->

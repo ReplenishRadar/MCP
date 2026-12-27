@@ -30,6 +30,10 @@ One line per store: name, platform, diagnosis, last sync. Then the freshness con
 
 To add suppliers, supplier terms, products or opening stock from a spreadsheet, call `rr_import_records` with the file's text and no `save`. Read out every row under `refused` with its line, and how many would be created. Only when the seller agrees, call it again with `save` true. Opening stock waits for a manager to confirm it in ReplenishRadar. For one record use `rr_create_supplier` or `rr_create_product`; the second needs the `preview_token` from its first answer. A SKU that was typed wrong is changed with `rr_change_product_sku`.
 
+## Taking a record back
+
+For a supplier or product added by mistake, `rr_archive_supplier` and `rr_remove_product` show what would happen without `save`. Read that out, and only when the seller agrees call again with `save` true. If a product is refused, name what is in `in_the_way` and say that a person does it in ReplenishRadar: never clear its stock to make the removal go through. For a product a store still sells, offer `rr_set_product_status` instead. `restore` true brings either back, and a product comes back with no stock.
+
 ## Requesting a sync
 
 Only when the seller asks. Call `rr_trigger_sync` with `connector_type` (`shopify` or `amazon`) and, if the seller has more than one store on that platform, `store_id`. It reads from the store and does not change it.

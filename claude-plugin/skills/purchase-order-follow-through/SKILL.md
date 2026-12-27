@@ -24,7 +24,7 @@ An order the supplier does not have yet can go out for a quote in two ways. Neit
 - **A link**: `rr_create_supplier_link`. The supplier opens a page and types prices there. On a draft it asks for a quote and never shows the seller's costs. Say that anyone who has the link can open it.
 - **A spreadsheet**: `rr_get_purchase_order_pdf` with `document_type` `quote_request` and `format` `xlsx`.
 
-When the spreadsheet comes back filled in, attach it to the order with `rr_get_purchase_order_upload_link` (type `other`), or ask the seller to upload it on the order's Supplier Response tab, which reads it there. Once it is attached:
+When the spreadsheet comes back filled in, ask the seller to upload it on the order's Supplier Response tab in ReplenishRadar, which reads it there. If it is already among the order's files:
 
 1. Find its id with `rr_list_purchase_order_documents`, then call `rr_read_supplier_quote` without `save`.
 2. Read the seller the prices and every row under `problems`. Never fill in a price for a row it could not read. `unpriced` names the lines left blank.
@@ -53,7 +53,8 @@ When the spreadsheet comes back filled in, attach it to the order with `rr_get_p
 ## Files attached to an order
 
 - Open one: `rr_list_purchase_order_documents` for the ids, then `rr_get_purchase_order_document`. The link downloads the file and works for an hour. If `added_by` is supplier and the file shows bank details, tell the seller to confirm them with the supplier before paying.
-- Attach one, such as label files: `rr_get_purchase_order_upload_link` with the file's name. If you can run commands and have the file, run the `example` with its path. Otherwise give the seller the `order_url` and say which file to add on the Documents tab. The file is not emailed to the supplier.
+- Attach one, such as label files: the seller adds it in ReplenishRadar, on the order's Documents tab. Say which file and which order. The file is not emailed to the supplier.
+- Remove one, such as a wrong upload: `rr_remove_purchase_order_document`, first without `save` to show which file it is. The file is deleted for good, so get a yes before sending it with `save` true.
 
 ## A spreadsheet of orders, stock or sales
 
