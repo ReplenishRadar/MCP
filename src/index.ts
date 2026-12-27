@@ -271,7 +271,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_get_purchase_order_document",
-    "description": "A link that downloads one file attached to a purchase order, working for one hour. Take the document_id from rr_list_purchase_order_documents. added_by says whether the buyer or the supplier added it. Needs a connection that includes costs, because a file can show prices.",
+    "description": "A link that downloads one file attached to a purchase order, working for one hour. Take the document_id from rr_list_purchase_order_documents. added_by says whether the buyer, the supplier or the system added it. Needs a connection that includes costs, because a file can show prices.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -356,7 +356,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_get_purchase_order_payments",
-    "description": "What a purchase order owes and what was paid: goods, freight and duty, payments, supplier invoices, and whether a payment can be recorded now. payment.blocked_reason is order_status, nothing_owed, invoice_match_required (a deposit is still allowed), could_not_check, or no_more_can_be_recorded (payments are not tracked and those recorded cover the total). remaining_is_complete is false when charges in another currency are left out of the balance. payments_tracked false means payments for this order are not followed in ReplenishRadar: payment_status is not_tracked, the amounts owed are null, and it cannot say whether the order is paid. supplier_credit.available is money the supplier owes that could be used on the order, also before it is sent; supplier_credit.overpaid_by is money paid beyond what the order owes. Needs a connection that includes costs.",
+    "description": "What a purchase order owes and what was paid: goods, freight and duty, payments, supplier invoices, and whether a payment can be recorded now. payment.blocked_reason is order_status, nothing_owed, invoice_match_required (a deposit is still allowed), could_not_check, or no_more_can_be_recorded (payments are not tracked and those recorded cover the total). remaining_is_complete is false when charges in another currency are left out of the balance. payments_tracked false means payments for this order are not followed in ReplenishRadar: payment_status is not_tracked, the amounts owed are null, and it cannot say whether the order is paid. supplier_credit.available is money the supplier owes that could be used on the order, also before it is sent; supplier_credit.overpaid_by is money paid beyond what the order owes. An answer through a supplier link does not prove the supplier got the money. Needs a connection that includes costs.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -573,7 +573,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_get_recommendation",
-    "description": "Get one recommendation with child item provenance, snapshots, linked execution records, and event history. The products come in pages: pass next_cursor as cursor until has_more is false; the action's own fields are on every page. The action carries its newest events, oldest first, up to 100 (fewer when they are long); events_total is how many it has and events_truncated is true when older ones were left out, which are on the action's page in the app. Long lists of SKUs or locations on the action are capped at 100 with a <name>_total beside them; the product pages are the complete list.",
+    "description": "Get one recommendation with child item provenance, snapshots, linked execution records, and event history. The products come in pages: pass next_cursor as cursor until has_more is false; the action's own fields are on every page. The action carries its newest events, oldest first, up to 100 (fewer when they are long); events_total is how many it has and events_truncated is true when older ones were left out, which are on the action's page in the app. Long lists of SKUs or locations on the action are capped at 100 with a <name>_total beside them; the product pages are the complete list. Unless detail is \"full\", the planner's stock and reasoning record behind each line is left out and only the newest five events are returned.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -591,6 +591,14 @@ const TOOLS: ToolDefinition[] = [
         "cursor": {
           "type": "string",
           "description": "next_cursor from the previous page. Pass it with the same other inputs until has_more is false."
+        },
+        "detail": {
+          "type": "string",
+          "enum": [
+            "summary",
+            "full"
+          ],
+          "description": "\"summary\" (default) leaves heavy fields out of each row; \"full\" returns every field."
         }
       },
       "required": [
@@ -820,6 +828,14 @@ const TOOLS: ToolDefinition[] = [
           "type": "integer",
           "minimum": 0,
           "description": "Deprecated: rows to skip. Use cursor; it stays correct while rows change."
+        },
+        "detail": {
+          "type": "string",
+          "enum": [
+            "summary",
+            "full"
+          ],
+          "description": "\"summary\" (default) leaves heavy fields out of each row; \"full\" returns every field."
         }
       },
       "required": []
@@ -1533,7 +1549,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_evaluate_fit",
-    "description": "Check whether ReplenishRadar fits a seller from a few facts about their business, and get a fit verdict. Reads no store data and needs none. Answers can be sent as fields or nested under answers; pass the returned attribution_token on a follow-up call to continue.",
+    "description": "Check whether ReplenishRadar fits a seller from a few facts about their business, and get a fit verdict with the plan and its price. Reads no store data and needs none. Answers can be sent as fields, nested under answers, or both; answers_not_used lists any it could not read. With a sandbox key, pass the returned attribution_token on a follow-up call to continue.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1596,9 +1612,29 @@ const TOOLS: ToolDefinition[] = [
           "minimum": 0,
           "description": "How many people will sign in. Plans cap users; without it the recommended plan is conditional."
         },
+        "order_volume_band": {
+          "type": "string",
+          "enum": [
+            "under_100",
+            "100_1k",
+            "1k_10k",
+            "over_10k"
+          ],
+          "description": "Orders a month. This or lead_time_pain is needed for roi_estimate."
+        },
+        "lead_time_pain": {
+          "type": "string",
+          "enum": [
+            "none",
+            "mild",
+            "moderate",
+            "severe"
+          ],
+          "description": "How much late or slow suppliers hurt them."
+        },
         "answers": {
           "type": "object",
-          "description": "The same answers as one object, instead of the fields above. Any other question from the public agent-intake survey may be included."
+          "description": "The same answers as one object, instead of or beside the fields above. Any other question from the public agent-intake survey may be included."
         },
         "tier": {
           "type": "string",
@@ -1762,7 +1798,7 @@ const TOOLS: ToolDefinition[] = [
       "properties": {
         "amazon_shipment_id": {
           "type": "string",
-          "description": "Amazon's shipment id, for example FBA19TPBLZHQ, from rr_list_amazon_shipments."
+          "description": "Amazon's shipment id, for example FBA19TPBLZHQ, from rr_list_amazon_shipments. That row's id works too."
         },
         "limit": {
           "type": "integer",
@@ -2750,7 +2786,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_record_purchase_order_payment",
-    "description": "Record a payment the seller has already made to a supplier for a purchase order: a deposit, a balance or the full amount. It moves no money. The supplier is emailed only when notify_supplier is true. An amount already recorded on the order is refused until the seller says it is another payment. A balance or full payment can wait for a matched supplier invoice; rr_get_purchase_order_payments says so beforehand. Needs a connection that includes costs. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing.",
+    "description": "Record a payment the seller has already made to a supplier for a purchase order: a deposit, a balance or the full amount. It moves no money. The supplier is emailed only when notify_supplier is true: a link showing the order's payments, asking whether this one arrived. An amount already recorded on the order is refused until the seller says it is another payment. A balance or full payment can wait for a matched supplier invoice; rr_get_purchase_order_payments says so beforehand. Needs a connection that includes costs. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2790,7 +2826,7 @@ const TOOLS: ToolDefinition[] = [
         },
         "reference": {
           "type": "string",
-          "description": "The bank's or the supplier's reference."
+          "description": "The bank's or the supplier's reference. The supplier can see this."
         },
         "note": {
           "type": "string",
@@ -2802,7 +2838,7 @@ const TOOLS: ToolDefinition[] = [
         },
         "notify_supplier": {
           "type": "boolean",
-          "description": "True emails the supplier that a payment was recorded, and asks them to confirm it. Ask the seller first."
+          "description": "True emails the supplier a link showing the order's payments (amounts, dates and references, nothing about the items) and asks whether this one arrived. Ask the seller first."
         },
         "not_a_repeat_of": {
           "type": "array",
@@ -3494,7 +3530,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_create_location",
-    "description": "Create a manual stocking location: a warehouse, 3PL, FBA, WFS, in-transit or inbound location, with an optional address. Refused when an active location already has the name. It adds the location only; set its stock with rr_set_stock_at_location. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing.",
+    "description": "Create a manual stocking location: a warehouse, 3PL, WFS, in-transit or inbound location, with an optional address. Refused when an active location already has the name. It adds the location only; set its stock with rr_set_stock_at_location. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3505,7 +3541,6 @@ const TOOLS: ToolDefinition[] = [
         "type": {
           "type": "string",
           "enum": [
-            "fba",
             "warehouse",
             "3pl",
             "wfs",
@@ -4581,6 +4616,176 @@ const TOOLS: ToolDefinition[] = [
     }
   },
   {
+    "name": "rr_archive_supplier",
+    "description": "Archive one supplier, so nothing new is ordered from it, or bring an archived one back with restore true. Without save true nothing changes and the answer shows what would, including open_orders it is on: those stay as they are. Its history is kept. Products it was the main supplier of are left without one until it is brought back or another is chosen. A supplier that comes back does not start sending orders by itself again. One that was merged into another supplier is brought back by a person. Needs the manager role.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "vendor_id": {
+          "type": "string",
+          "description": "The supplier's id from rr_list_suppliers. Use this or supplier_name."
+        },
+        "supplier_name": {
+          "type": "string"
+        },
+        "restore": {
+          "type": "boolean",
+          "description": "True brings an archived supplier back. Default false."
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Why it is archived, kept in the store's records."
+        },
+        "save": {
+          "type": "boolean",
+          "description": "Only true saves. Otherwise the answer shows what would happen. Default false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Archive a supplier or bring one back",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_remove_product",
+    "description": "Remove one product from the catalog, for example one added by mistake, or bring a removed one back with restore true. Without save true nothing changes and the answer shows what would. Refused while the product has units on hand, reserved or held, is on an open order, transfer or stock count, or is still listed by a connected store: in_the_way says which. For a product the store still sells, use rr_set_product_status. History is kept. A removed SKU stays out of the catalog even if a store lists it later. It comes back with no stock. Needs the manager role.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "description": "The product's SKU. Use this or item_id."
+        },
+        "item_id": {
+          "type": "string",
+          "description": "The product's id. Use this or sku."
+        },
+        "restore": {
+          "type": "boolean",
+          "description": "True brings a removed product back. Default false."
+        },
+        "save": {
+          "type": "boolean",
+          "description": "Only true saves. Otherwise the answer shows what would happen. Default false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Remove a product or bring one back",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_set_location_active",
+    "description": "Switch a location the seller manages by hand off, or back on. Without save true nothing changes and the answer shows what would. Switching off is refused while the location holds any units or is on an open order, transfer or stock count, and switching on while it holds units: in_the_way says which. A location of a store or of Amazon, one an Amazon store ships its own orders from, the default location and the last one in use are refused too. Needs the manager role.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "location_id": {
+          "type": "string",
+          "description": "The location's id, from rr_list_locations. Use this or location_name."
+        },
+        "location_name": {
+          "type": "string",
+          "description": "The location's name."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "false switches it off, true switches it back on."
+        },
+        "save": {
+          "type": "boolean",
+          "description": "Only true saves. Otherwise the answer shows what would happen. Default false."
+        }
+      },
+      "required": [
+        "active"
+      ]
+    },
+    "annotations": {
+      "title": "Switch a location off or on",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_cancel_stock_count",
+    "description": "Cancel a stock count that is not finished, so its products can be counted again. Without save true nothing changes and the answer shows what would. If the count was already being applied, already_in_stock lists the lines that changed stock: cancelling never reverses them. A finished count is refused; correct a figure with rr_prepare_stock_correction. Needs the manager role.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "count_id": {
+          "type": "string",
+          "description": "The count's id, from rr_list_stock_counts."
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Why it is cancelled. It is kept with the count."
+        },
+        "save": {
+          "type": "boolean",
+          "description": "Only true saves. Otherwise the answer shows what would happen. Default false."
+        }
+      },
+      "required": [
+        "count_id",
+        "reason"
+      ]
+    },
+    "annotations": {
+      "title": "Cancel a stock count",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_remove_purchase_order_document",
+    "description": "Remove one file attached to a purchase order, whoever attached it. Without save true nothing changes and the answer shows which file would go. The file is deleted and cannot be brought back; the order's history says it was there. proforma_details_stay is true when the order keeps proforma details that were saved beside the file.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "po_id": {
+          "type": "string",
+          "description": "The purchase order's id or its PO number, for example PO-2026-0005."
+        },
+        "document_id": {
+          "type": "string",
+          "description": "The file's id, from rr_list_purchase_order_documents."
+        },
+        "save": {
+          "type": "boolean",
+          "description": "Only true saves. Otherwise the answer shows what would happen. Default false."
+        }
+      },
+      "required": [
+        "po_id",
+        "document_id"
+      ]
+    },
+    "annotations": {
+      "title": "Remove a file from an order",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
     "name": "rr_prepare_stock_correction",
     "description": "Prepare a correction of N units of one product at one location, with a reason, for a manager to confirm in ReplenishRadar. No stock changes until they do. Use it when units were damaged, lost, returned to stock or found. units is the change, not the new total: -3 removes three. Sales and receipts before the confirmation are kept. An identical correction still waiting is returned with already_waiting true. A location whose stock Shopify keeps, Amazon's stock, a supplier's stock and kits are refused. Removing more than is there is refused when the manager confirms; on_hand_now shows what is there today. For a shelf count use rr_start_stock_count, and for a counted total the seller states use rr_set_stock_at_location. Give the seller the review_url. A repeat while it waits answers with the one already waiting. For a second incident, say in the note what tells them apart.",
     "inputSchema": {
@@ -4699,7 +4904,7 @@ async function callApi(toolName: string, input: Record<string, unknown>): Promis
 
 async function main() {
   const server = new Server(
-    { name: 'replenishradar', version: '1.19.0' },
+    { name: 'replenishradar', version: '1.20.0' },
     { capabilities: { tools: {} } },
   );
 
@@ -4712,7 +4917,7 @@ async function main() {
     try {
       const result = await callApi(name, (args as Record<string, unknown>) || {});
       return {
-        content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
+        content: [{ type: 'text', text: JSON.stringify(result) }],
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

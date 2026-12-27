@@ -14,7 +14,7 @@ When the seller wants back a recommendation an assistant dismissed or closed, ca
 ## Reading the queue
 
 1. Call `rr_list_recommendations`. Page with `cursor` while `has_more` is true. Narrow it when the seller asks about one thing: `kind` set to `supplier_po`, `transfer` or `combined`, or `sku` for one product.
-2. For the detail behind one, call `rr_get_recommendation` with its `action_id`. It returns the products, the figures the recommendation was based on, anything already created from it, and its history. The products come in pages. When `events_truncated` is true, older history was left out; say the rest is on the recommendation's page in ReplenishRadar.
+2. For the detail behind one, call `rr_get_recommendation` with its `action_id`. It returns the products and how many of each, anything already created from it, and its newest history. When the seller asks why, or how a quantity was worked out, call it again with `detail` `full`: without it the reasoning behind each line is left out, so never explain a quantity from the short answer. The products come in pages. When `events_truncated` is true, older history was left out; say the rest is on the recommendation's page in ReplenishRadar.
 
 In the answer, group by kind. For each recommendation give what it is (order from which supplier, or transfer from where to where), how many products, and its status. Lead with the count: "5 recommendations are waiting: 3 supplier orders and 2 transfers."
 
