@@ -35,6 +35,13 @@ https://api.replenishradar.com/api/mcp/oauth?via=mcp-readme
 The [connector guide](https://replenishradar.com/docs/connector) covers each step
 and what each permission allows.
 
+In Claude Code, the plugin in this repository's `claude-plugin` folder adds the same
+connector with nine skills for the routines sellers run:
+
+```text
+/plugin install replenishradar --marketplace ReplenishRadar/MCP
+```
+
 ## No account? Try it with a single GET
 
 You do not need a ReplenishRadar account, a store connection, an API key, or a
