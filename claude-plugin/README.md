@@ -7,7 +7,7 @@ You need a ReplenishRadar account with a connected store. Sign up at https://rep
 ## Use it
 
 1. Install the plugin, then open its Connectors tab and connect ReplenishRadar. You sign in with your ReplenishRadar account and pick the organization.
-2. On the sign-in screen you choose what Claude may do. Reading is always included. Making changes (adding notes, creating and editing purchase orders, sending an approved order to a supplier, setting stock counts) and seeing costs and revenue are off until you tick them.
+2. On the sign-in screen you choose what Claude may do. Reading is always included. Making changes (adding notes, creating and editing purchase orders, sending an approved order to a supplier, preparing stock counts for a manager to confirm) and seeing costs and revenue are off until you tick them.
 3. Ask in plain language. For example:
    - "What should I reorder this week? Group it by supplier."
    - "Which products are about to run out?"
@@ -19,7 +19,7 @@ You need a ReplenishRadar account with a connected store. Sign up at https://rep
    - "I counted 96 of BLUE-MUG-12 at Warehouse A. Update it."
    - "Is my Amazon store syncing?"
 
-Claude asks before every change. Sending a purchase order emails your supplier, so Claude shows you the order and waits for your yes first. Setting a stock count overwrites the stored number, so Claude shows you the old and new numbers first.
+Claude asks before every change. Sending a purchase order emails your supplier, so Claude shows you the order and waits for your yes first. A stock count is prepared for a manager to confirm in ReplenishRadar and changes nothing until they do, so Claude shows you what is on record and what you counted first.
 
 In Claude Code you can also install it straight from this repository:
 
