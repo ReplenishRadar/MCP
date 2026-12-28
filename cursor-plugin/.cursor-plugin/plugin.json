@@ -1,0 +1,39 @@
+{
+  "name": "replenishradar",
+  "displayName": "ReplenishRadar",
+  "version": "1.0.0",
+  "description": "Inventory, stockout risk, demand forecasts and purchase orders for your Shopify and Amazon store. Ask what is about to run out, what to reorder and what is on its way. Needs a ReplenishRadar API key.",
+  "author": {
+    "name": "ReplenishRadar",
+    "email": "support@replenishradar.com"
+  },
+  "homepage": "https://replenishradar.com/docs/mcp",
+  "repository": "https://github.com/ReplenishRadar/MCP",
+  "license": "MIT",
+  "logo": "assets/logo.png",
+  "keywords": [
+    "inventory",
+    "shopify",
+    "amazon",
+    "fba",
+    "forecasting",
+    "stockouts",
+    "purchase-orders",
+    "replenishment"
+  ],
+  "category": "integrations",
+  "variables": {
+    "type": "object",
+    "properties": {
+      "REPLENISHRADAR_API_KEY": {
+        "type": "string",
+        "title": "ReplenishRadar API key",
+        "description": "Starts with rr_sk_. Create one in ReplenishRadar under Settings, Apps and AI, API keys."
+      }
+    },
+    "required": [
+      "REPLENISHRADAR_API_KEY"
+    ]
+  },
+  "mcpServers": "./mcp.json"
+}

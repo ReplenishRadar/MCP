@@ -2,17 +2,17 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.ReplenishRadar/MCP",
   "title": "ReplenishRadar",
-  "description": "Shopify and Amazon inventory forecasting, reorder planning and purchase orders (121 tools).",
+  "description": "Shopify and Amazon inventory forecasting, reorder planning and purchase orders.",
   "repository": {
     "url": "https://github.com/ReplenishRadar/MCP",
     "source": "github"
   },
-  "version": "1.22.1",
+  "version": "1.23.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@replenishradar/mcp-server",
-      "version": "1.22.1",
+      "version": "1.23.0",
       "transport": {
         "type": "stdio"
       },
@@ -31,6 +31,30 @@
           "format": "string",
           "isSecret": false,
           "default": "https://api.replenishradar.com"
+        }
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.replenishradar.com/api/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "The word Bearer, a space, then a ReplenishRadar API key with the rr_sk_ prefix.",
+          "isRequired": true,
+          "format": "string",
+          "isSecret": true,
+          "value": "Bearer {api_key}",
+          "variables": {
+            "api_key": {
+              "description": "ReplenishRadar API key with the rr_sk_ prefix.",
+              "isRequired": true,
+              "format": "string",
+              "isSecret": true
+            }
+          }
         }
       ]
     }
