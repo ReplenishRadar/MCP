@@ -1,0 +1,17 @@
+{
+  "name": "replenishradar",
+  "owner": {
+    "name": "ReplenishRadar",
+    "email": "support@replenishradar.com"
+  },
+  "metadata": {
+    "description": "The ReplenishRadar plugin for Cursor and Grok: inventory, forecasts and purchase orders for Shopify and Amazon sellers."
+  },
+  "plugins": [
+    {
+      "name": "replenishradar",
+      "source": "./cursor-plugin",
+      "description": "Inventory, stockout risk, demand forecasts and purchase orders for your Shopify and Amazon store."
+    }
+  ]
+}

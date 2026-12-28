@@ -56,10 +56,18 @@ expect(manifest.server?.serverInfo?.repository === expectedRepository,
   `manifest server repository is ${manifest.server?.serverInfo?.repository}`);
 expect(manifest.listing?.repository === expectedRepository,
   `manifest listing repository is ${manifest.listing?.repository}`);
-// The count is read from the manifest, never restated here, so a new tool cannot leave a stale literal.
 expect(manifest.tools?.length > 0, 'manifest has no tools');
-expect((registry.description ?? '').match(/\((\d+) tools[,)]/)?.[1] === String(manifest.tools.length),
-  'server description tool count does not match manifest');
+// Directories copy this description and keep their copy, so a tool count in it goes stale with them.
+expect(!/\d+\s+tools\b/i.test(registry.description ?? ''),
+  'server description states a tool count; leave it out');
+// The hosted address for clients that send an API key. /api/mcp/oauth admits only the sign-in clients.
+expect(registry.remotes?.length === 1
+  && registry.remotes[0].type === 'streamable-http'
+  && registry.remotes[0].url === 'https://api.replenishradar.com/api/mcp',
+  `server remotes must be the one hosted API-key address, got ${JSON.stringify(registry.remotes?.map((r) => r.url))}`);
+const authorization = registry.remotes?.[0]?.headers?.find((header) => header.name === 'Authorization');
+expect(authorization?.isRequired === true && authorization?.isSecret === true,
+  'the hosted address must declare a required, secret Authorization header');
 // The official MCP Registry refuses a description over 100 characters (422 "expected length <= 100").
 // Checked here because the Release workflow stages on npm before the Registry is asked: a long one
 // was staged and approved as 1.3.0, which then could never be listed.

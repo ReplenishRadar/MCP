@@ -1,0 +1,22 @@
+{
+  "name": "replenishradar",
+  "version": "1.23.0",
+  "description": "Inventory, stockout risk, demand forecasts and purchase orders for your Shopify and Amazon store.",
+  "mcpServers": {
+    "replenishradar": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@replenishradar/mcp-server"
+      ]
+    }
+  },
+  "settings": [
+    {
+      "name": "ReplenishRadar API key",
+      "description": "Starts with rr_sk_. Create one in ReplenishRadar under Settings, Apps and AI, API keys.",
+      "envVar": "REPLENISHRADAR_API_KEY",
+      "sensitive": true
+    }
+  ]
+}

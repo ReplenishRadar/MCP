@@ -42,6 +42,29 @@ connector with nine skills for the routines sellers run:
 /plugin install replenishradar --marketplace ReplenishRadar/MCP
 ```
 
+## Gemini CLI
+
+This repository is also a Gemini CLI extension. Install it and paste your API key when asked:
+
+```text
+gemini extensions install https://github.com/ReplenishRadar/MCP
+```
+
+To enter or change the key later, run `gemini extensions config replenishradar`.
+
+## Cursor
+
+The plugin in this repository's `cursor-plugin` folder connects Cursor to our hosted address
+with your API key. Until it is in the Cursor marketplace, install it from the folder:
+
+```text
+git clone https://github.com/ReplenishRadar/MCP
+mkdir -p ~/.cursor/plugins/local
+cp -R MCP/cursor-plugin ~/.cursor/plugins/local/replenishradar
+```
+
+Reload the Cursor window, then enter the key in the plugin's settings.
+
 ## No account? Try it with a single GET
 
 You do not need a ReplenishRadar account, a store connection, an API key, or a
@@ -77,7 +100,7 @@ evaluating agent to the wrong conclusion about a real outage.
 ## Available Tools
 
 <!-- generated:tools:start -->
-121 tools. Generated from `tools.manifest.json`; do not edit by hand.
+122 tools. Generated from `tools.manifest.json`; do not edit by hand.
 
 ### Read (64)
 
@@ -121,7 +144,7 @@ Standard includes limited read API access. Growth adds diagnosis/status read too
 | `rr_get_setup_status` | Check onboarding milestones and compute the next setup step. |
 | `rr_get_connection_access` | Say which ReplenishRadar store account this connection or API key is for, and what it may do: whether it can make changes, whether it can see costs and revenue, and for what it cannot, the reason. |
 | `rr_list_assistant_changes` | List what assistants changed in this store, newest first: API keys, ChatGPT and Claude connections, and the app's own assistant. |
-| `rr_list_whats_new` | List what is new in this store since a time, oldest first: alerts and recommendations that opened, syncs that failed, supplier replies, and changes assistants made. |
+| `rr_list_whats_new` | List what is new in this store since a time, oldest first: alerts and recommendations that opened, syncs that failed, supplier replies, changes assistants made, and approval requests that lapsed with nobody answering. |
 | `rr_get_recent_activity` | Summarize the last N days of org activity (default 7, max 30). |
 | `rr_list_alerts` | Get active alerts (stockout warnings, sync failures, anomalies). |
 | `rr_get_memory_entry` | Read one saved memory entry by namespace and key. |
@@ -150,7 +173,7 @@ Standard includes limited read API access. Growth adds diagnosis/status read too
 | `rr_get_scenario` | What happens to one product if its demand changes by a percent, or its supplier takes some days longer: the day it runs out and the units to order, each as things are and in the scenario. |
 | `rr_get_data_export` | Make a CSV file of purchase orders (one row per order line), stock (one row per product and location, as of now) or daily sales, and return a download link that works for one hour. |
 
-### Basic write (Standard tier and up) (40)
+### Basic write (Standard tier and up) (41)
 
 Safe, low-blast-radius writes - no money or stock mutation.
 
@@ -178,6 +201,7 @@ Safe, low-blast-radius writes - no money or stock mutation.
 | `rr_rename_products` | Rename one or many products in ReplenishRadar, with a preview and an undo. |
 | `rr_replace_product` | Mark a product as the new version of an older one. |
 | `rr_update_supplier` | Correct a supplier's lead time or order minimums. |
+| `rr_set_order_stages` | Set which steps a supplier's orders go through, for one supplier or, with company_default true, as the company default that suppliers follow unless they have their own answer. |
 | `rr_create_supplier` | Add one supplier; check rr_list_suppliers first. |
 | `rr_create_product` | Add one product that no connected store carries, such as a new item being bought before it is listed. |
 | `rr_set_product_planning` | Set how one product is planned: safety stock days, days between orders, whether to stop reordering it, and a similar product whose sales a new product's forecast starts from. |
@@ -193,7 +217,7 @@ Safe, low-blast-radius writes - no money or stock mutation.
 | `rr_remove_product` | Remove one product from the catalog, for example one added by mistake, or bring a removed one back with restore true. |
 | `rr_set_location_active` | Switch a location the seller manages by hand off, or back on. |
 | `rr_cancel_stock_count` | Cancel a stock count that is not finished, so its products can be counted again. |
-| `rr_remove_purchase_order_document` | Remove one file attached to a purchase order, whoever attached it. |
+| `rr_remove_purchase_order_document` | Shows which file would be removed from an order. |
 | `rr_prepare_stock_correction` | Prepare a correction of N units of one product at one location, with a reason, for a manager to confirm in ReplenishRadar. |
 | `rr_import_records` | Import CSV text. |
 
@@ -224,7 +248,7 @@ Money / stock mutation.
 
 PO creation always starts as a **draft**. `rr_send_purchase_order` only sends a PO that was already human-approved.
 
-Action execution has two modes. `rr_create_draft_from_recommendation` with `mode="draft"` (the default) creates a draft PO and/or draft transfer for an action's items and never auto-sends to a supplier or commits stock. With `mode="autonomous"` it additionally sends the PO or commits the transfer, but only when the key has `sensitive_write` + the operation's tool group + an enabled per-key budget (`autonomous_enabled=true`) and every guardrail passes; otherwise it leaves a draft and returns an `rr_request_purchase_order_approval` hint (`draft_fallback`) or refuses without mutating (`hard_refuse`). Call `rr_preview_recommendation` first to get the action's current `updated_at`, then pass it as `expected_updated_at` so a stale action is rejected before any write. Pass a stable `idempotency_key` so a retried call replays the original result instead of double-creating artifacts or double-sending.
+Action execution has two modes. `rr_create_draft_from_recommendation` with `mode="draft"` (the default) creates a draft PO and/or draft transfer for an action's items and never auto-sends to a supplier or commits stock. That is all the tool's own description offers an assistant. `mode="autonomous"` is a setting for an API key, never for a ChatGPT or Claude connection, and is not among the tool's listed inputs: with it the tool additionally sends the PO or commits the transfer, but only when the key has `sensitive_write` + the operation's tool group + an enabled per-key budget (`autonomous_enabled=true`) and every guardrail passes; otherwise it leaves a draft and returns an `rr_request_purchase_order_approval` hint (`draft_fallback`) or refuses without mutating (`hard_refuse`). Call `rr_preview_recommendation` first to get the action's current `updated_at`, then pass it as `expected_updated_at` so a stale action is rejected before any write. Pass a stable `idempotency_key` so a retried call replays the original result instead of double-creating artifacts or double-sending.
 
 ### Agent context store
 

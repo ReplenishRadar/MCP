@@ -10,7 +10,7 @@ Builds a reorder plan from the seller's own ReplenishRadar data: what is about t
 ## Steps
 
 1. **Check the data is current.** Call `rr_get_data_freshness`. If `primary_concern` says sync, stock or demand is stale, say so in one line at the top of the answer and keep going: a stale plan is still useful when it is labelled. If a store looks disconnected, follow the data-health-check skill after the plan.
-2. **Find what is at risk.** Call `rr_list_stockout_risks`, first with `risk_level` set to `critical`, then `high`. Page with `cursor` while `has_more` is true. For each product keep the SKU, days until stockout, daily sales rate and `planned_order.qty`.
+2. **Find what is at risk.** Call `rr_list_stockout_risks`, first with `risk_level` set to `critical`, then `high`. Page with `cursor` while `has_more` is true. For each product keep the SKU, days until stockout, daily sales rate and the `qty` in `planned_order`.
    - A product with `name_review_hold` and no `planned_order` has an order waiting on a supplier name review in ReplenishRadar. Report it as "order on hold for review", never as "no order needed".
    - This list leaves out products with too little sales history and products paused or discontinued. An empty list does not mean stock is healthy.
 3. **Get the suggested orders.** Call `rr_list_suggested_purchase_orders` (page through all of it). These are ReplenishRadar's suggestions built from risk, demand and supplier reliability. Use their quantities rather than computing your own.

@@ -189,7 +189,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_get_purchase_order_pdf",
-    "description": "Get a purchase order, or a request for quote, as a PDF or a spreadsheet for the supplier. Returns a download link that works for one hour; nothing is sent to the supplier. A quote_request is titled as one and never shows costs. prices_included, notes_included and payment_terms_included say what the file shows; lines_without_cost counts lines shown at 0.00 because the order has no cost for them.",
+    "description": "Get a purchase order, or a request for quote, as a PDF or a spreadsheet for the supplier. Returns a download link that works for one hour; nothing is sent to the supplier. A quote_request is titled as one and never shows costs; on a draft it is refused until a person has chosen Ask for prices on the order in ReplenishRadar, and it shows the products as that person saw them. prices_included, notes_included and payment_terms_included say what the file shows; lines_without_cost counts lines shown at 0.00 because the order has no cost for them. A purchase_order is made only of an order a person approved in ReplenishRadar: one Shopify Flow approved, or one imported as already sent, a person downloads there.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -219,11 +219,11 @@ const TOOLS: ToolDefinition[] = [
         },
         "include_notes": {
           "type": "boolean",
-          "description": "Print the order's notes. Default true, but false for a quote_request, because notes can mention your costs."
+          "description": "Print the order's notes. Default true. Quote requests always omit notes."
         },
         "include_payment_terms": {
           "type": "boolean",
-          "description": "Print the payment terms. Default true."
+          "description": "Print the payment terms. Default true. Quote requests always omit them."
         }
       },
       "required": [
@@ -303,7 +303,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_get_purchase_order_progress",
-    "description": "Where a purchase order is after it was sent: whether the supplier opened and answered it, production and shipping dates, each shipment's carrier and tracking number, units received and still to come, and the arrival date. arrival.source says whether arrival.date is from a shipment or the order, or delivered when it has landed and nobody has received it (delivered_to_amazon when Amazon is checking it in); supplier_proposed_date is a different date the supplier asked for and nobody has accepted. past_order_date is measured on the order's own date, so a shipment can still be on its way. prepared_receipt says whether a receipt prepared for a person is still waiting. A carrier or tracking number the supplier typed can be withheld, and is flagged payment_details_in_text. stage_line lists the order's steps (proforma invoice, production, shipping, receiving, payments) and its turn: who the order is waiting on, why, since when, the date that side was given (due, overdue), and delivery_date and delivery_overdue for the order as a whole. A null date means none was set, not on time.",
+    "description": "Where a purchase order is after it was sent: whether the supplier opened and answered it, production and shipping dates, each shipment's carrier and tracking number, units received and still to come, and the arrival date. arrival.source says whether arrival.date is from a shipment or the order, or delivered when it has landed and nobody has received it (delivered_to_amazon when Amazon is checking it in); supplier_proposed_date is a different date the supplier asked for and nobody has accepted. past_order_date is measured on the order's own date, so a shipment can still be on its way. prepared_receipt says whether a receipt prepared for a person is still waiting. A carrier or tracking number the supplier typed can be withheld, and is flagged payment_details_in_text. stage_line lists the order's steps (a quote where one is asked for before ordering, proforma invoice, production, shipping, receiving, payments) and its turn: who the order is waiting on, why, since when, the date that side was given (due, overdue), and delivery_date and delivery_overdue for the order as a whole. A null date means none was set, not on time. approval_request says where an unapproved order's approval request stands: open (with lapses_at and can_approve, the people who may approve), lapsed (with lapsed_at) or withdrawn; the turn reads approval for an open and for a lapsed request alike, so read state to tell them apart.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -326,7 +326,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_list_purchase_order_changes",
-    "description": "List what changed on one purchase order, newest first: when, who did it, which assistant or connection it came through, and each field before and after (notes, supplier, destination, delivery date, and each line's quantity, name and cost). Use it to answer who changed an order or where something on it came from. earlier_version_kept false means the order was edited but its earlier version was not saved, so what changed is not known. Costs, and payment, credit, invoice, charge, spending limit and saved quote steps, are left out for a connection that does not include costs; cost_changes_hidden counts the cost changes.",
+    "description": "List what changed on one purchase order, newest first: when, who did it, which assistant or connection it came through, and each field before and after (notes, supplier, destination, delivery date, and each line's quantity, name and cost). Use it to answer who changed an order or where something on it came from. earlier_version_kept false means the order was edited but its earlier version was not saved, so what changed is not known. An approval request that ran out unanswered is listed at the time it lapsed (action approval_request_lapsed), and one an assistant took back as order_approval_withdrawn. Costs, and payment, credit, invoice, charge, spending limit and saved quote steps, are left out for a connection that does not include costs; cost_changes_hidden counts the cost changes.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1338,7 +1338,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_list_whats_new",
-    "description": "List what is new in this store since a time, oldest first: alerts and recommendations that opened, syncs that failed, supplier replies, and changes assistants made. Use it to follow a store without reading every list again: keep next_since from the last page and pass it as since next time, and nothing is missed or repeated. Each event says what happened, when, its status now and which tool reads it in full. An alert or a recommendation that was closed and opened again is new again. Events show about two minutes after they happen. left_out names any kind this connection may not read. It shows no costs, and leaves out payment, credit, invoice, charge, spending plan and saved quote changes for a connection without costs.",
+    "description": "List what is new in this store since a time, oldest first: alerts and recommendations that opened, syncs that failed, supplier replies, changes assistants made, and approval requests that lapsed with nobody answering. Use it to follow a store without reading every list again: keep next_since from the last page and pass it as since next time, and nothing is missed or repeated. Each event says what happened, when, its status now and which tool reads it in full. An alert or a recommendation that was closed and opened again is new again. Events show about two minutes after they happen. left_out names any kind this connection may not read. It shows no costs, and leaves out payment, credit, invoice, charge, spending plan and saved quote changes for a connection without costs.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1350,6 +1350,7 @@ const TOOLS: ToolDefinition[] = [
           "type": "string",
           "enum": [
             "alert_opened",
+            "approval_request_lapsed",
             "assistant_changed",
             "recommendation_opened",
             "supplier_replied",
@@ -1872,7 +1873,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_get_supplier",
-    "description": "One supplier in full: contacts, the lead time that was set, the one measured from past orders and which of them planning uses, order minimums, how often deliveries were on time or late, how many products come from it, and its ordering rules. deliveries.on_time_percent is null until enough orders with an expected date have arrived. minimum_per_product_answered false means nobody has said whether one product has a minimum, which is not the same as none; for the two order minimums null means none on file. Payment terms and the minimum order value need a key that includes costs.",
+    "description": "One supplier in full: contacts, the lead time that was set, the one measured from past orders and which of them planning uses, order minimums, how often deliveries were on time or late, how many products come from it, and its ordering rules. deliveries.on_time_percent is null until enough orders with an expected date have arrived. minimum_per_product_answered false means nobody has said whether one product has a minimum, which is not the same as none; for the two order minimums null means none on file. order_stages gives the steps its orders go through, one entry per question (a quote before ordering, paperwork after ordering, production, shipping, payments): applies is the answer in force, from says whether it is the supplier's own, the company's or the built-in default, supplier_answer is null when the supplier follows the company, and company_answer is what the company says. rr_set_order_stages changes them. Payment terms and the minimum order value need a key that includes costs.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2661,7 +2662,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_request_purchase_order_approval",
-    "description": "Ask a manager to approve a draft/review PO. The request expires in 15 minutes and is approved in ReplenishRadar after signing in, not by a link. Use BEFORE rr_send_purchase_order - sending without approval will fail. Supersedes any prior pending request. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing while the request is open.",
+    "description": "Ask a manager to approve a draft/review PO. The request expires in 15 minutes and is approved in ReplenishRadar after signing in, not by a link. Use BEFORE rr_send_purchase_order - sending without approval will fail. Supersedes any prior pending request. While one is open, wait: approval_request in rr_get_purchase_order_progress says who it waits on and when it lapses. withdraw: true takes back the request this same connection made, lapsed or not, and leaves the order as it was; it is refused for someone else's request and for an approved order. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing while the request is open. A withdraw runs each time, and a second one changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2672,6 +2673,10 @@ const TOOLS: ToolDefinition[] = [
         "message": {
           "type": "string",
           "description": "Optional context for the approver."
+        },
+        "withdraw": {
+          "type": "boolean",
+          "description": "True takes back the approval request this connection made, instead of asking. The order does not change."
         }
       },
       "required": [
@@ -2688,7 +2693,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_send_purchase_order",
-    "description": "Send an approved PO: marks it sent (status='sent', sent_at=now) and emails the supplier the PO packet at the supplier's contact on file. Will fail if status is not 'approved' - use rr_request_purchase_order_approval first. The response's delivery and supplier_delivery_status say what happened to the email, one of six values: pending (being sent), emailed, partial (some recipients only), queued (will send after the recipient's quiet hours), unknown (could not confirm, check with the supplier before resending) or failed. Calling it again on a sent PO sends nothing. To email an already-sent PO's supplier again, pass resend: true: a failed email, or the recipients a partial one missed, are sent again; when the supplier may already have it (emailed or unknown) nothing is sent unless confirm_possible_duplicate is also true, so check with the user first; while queued or pending a resend is refused. The email says the standard sentence, or on a resend the words a person typed for the last one. It takes no words from you: to add a message, the seller sends the order from its page in ReplenishRadar. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the supplier email did not go out.",
+    "description": "Send an approved PO: marks it sent (status='sent', sent_at=now) and emails the supplier the PO packet at the supplier's contact on file. Will fail if status is not 'approved': the refusal says whether an approval request is already open (then wait, do not ask again), lapsed, or absent (then use rr_request_purchase_order_approval) - and when no person approved it in ReplenishRadar (Shopify Flow did, or it was approved before approvals saved the supplier's copy): a person sends that one from its page. The response's delivery and supplier_delivery_status say what happened to the email, one of six values: pending (being sent), emailed, partial (some recipients only), queued (will send after the recipient's quiet hours), unknown (could not confirm, check with the supplier before resending) or failed. Calling it again on a sent PO sends nothing. To email an already-sent PO's supplier again, pass resend: true: a failed email, or the recipients a partial one missed, are sent again; when the supplier may already have it (emailed or unknown) nothing is sent unless confirm_possible_duplicate is also true, so check with the user first; while queued or pending a resend is refused. The email says the standard sentence, or on a resend the words a person typed for the last one. It takes no words from you: to add a message, the seller sends the order from its page in ReplenishRadar. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the supplier email did not go out.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2822,10 +2827,6 @@ const TOOLS: ToolDefinition[] = [
         "paid_on": {
           "type": "string",
           "description": "The day it was paid, YYYY-MM-DD. Today when left out."
-        },
-        "reference": {
-          "type": "string",
-          "description": "The bank's or the supplier's reference. The supplier can see this."
         },
         "note": {
           "type": "string",
@@ -3247,7 +3248,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_create_supplier_link",
-    "description": "Make a private link a supplier opens to answer one purchase order without signing in. Nobody is emailed: give the link to the user to send. On a draft the page asks for a quote and never shows costs; on an approved or sent order the supplier confirms it or proposes changes. asks_for_a_quote says which. An identical repeat within 10 minutes returns the same link (already_made).",
+    "description": "Make a private link a supplier opens to answer one purchase order without signing in. Nobody is emailed: give the link to the user to send. On a draft the page asks for a quote and never shows costs; on an approved or sent order the supplier confirms it or proposes changes. asks_for_a_quote says which. An identical repeat within 10 minutes returns the same link (already_made). The page shows a supplier only what a person reviewed, so a draft is refused until a person has chosen Ask for prices on the order in ReplenishRadar, and an approved or sent order is refused unless a person approved it there.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3271,11 +3272,11 @@ const TOOLS: ToolDefinition[] = [
         },
         "include_notes": {
           "type": "boolean",
-          "description": "Show the order's notes. Default true, but false on a draft, because notes can mention costs."
+          "description": "Show the order's notes. Default true. Drafts always omit notes."
         },
         "include_payment_terms": {
           "type": "boolean",
-          "description": "Show the payment terms. Default true."
+          "description": "Show terms by default, except on quotes."
         }
       },
       "required": [
@@ -3292,7 +3293,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_email_supplier_quote_request",
-    "description": "Email a supplier a request for a quote on a draft or suggested purchase order. The email uses fixed words and carries a private link the supplier answers through; it goes to the supplier's contact on file, and only when a person has confirmed that address. Assistants may email one supplier 3 requests in 24 hours, one store 25, one order 3 in total, and not within 72 hours of another email about the same order. Replies go to a person's inbox, which the answer names. Call it with preview: true first: that sends nothing and says whether a send would work and what it would do. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the email did not go out. Later it is a new request.",
+    "description": "Email a supplier a request for a quote on a draft or suggested purchase order. The email uses fixed words and carries a private link the supplier answers through; it goes to the supplier's contact on file, and only when a person has confirmed that address. Refused until a person has chosen Ask for prices on the order in ReplenishRadar: the page shows the products as that person saw them. Assistants may ask for a quote on one order 3 times in total, and not within 72 hours of another email about the same order. The daily limits are shared with reminders: 3 supplier emails to one supplier and 25 for the store in 24 hours. Replies go to a person's inbox, which the answer names. Call it with preview: true first: that sends nothing and says whether a send would work and what it would do. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the email did not go out. Later it is a new request.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3324,7 +3325,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_remind_supplier",
-    "description": "Remind a supplier of the one step they owe on a purchase order that ReplenishRadar emailed to them: an answer to the order, when the goods will be ready, or the shipment and its tracking. ReplenishRadar chooses the step and the words. The email carries a private link to the page that records the step and goes only to an address a person has confirmed. It never asks about a payment. A reminder can go 3 days after an order was emailed with no answer, once the order's expected date has passed, or 7 days after the goods' recorded ready date; not within 72 hours of another email about the order, 3 times for one step, and within the daily limits shared with requests for quotes (3 to one supplier and 25 for the store in 24 hours). Replies go to a person's inbox, which the answer names. Call it with preview: true first: that sends nothing and says which step is owed, whether a send would work and when one could. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the email did not go out. Later it is a new request.",
+    "description": "Remind a supplier of the one step they owe on a purchase order that ReplenishRadar emailed to them: an answer to the order, when the goods will be ready, or the shipment and its tracking. ReplenishRadar chooses the step and the words. The email carries a private link to the page that records the step and goes only to an address a person has confirmed. Refused unless a person approved the order in ReplenishRadar. It never asks about a payment. A reminder can go 3 days after an order was emailed with no answer, once the order's expected date has passed, or 7 days after the goods' recorded ready date; not within 72 hours of another email about the order, 3 times for one step, and within the daily limits shared with requests for quotes (3 to one supplier and 25 for the store in 24 hours). Replies go to a person's inbox, which the answer names. Call it with preview: true first: that sends nothing and says which step is owed, whether a send would work and when one could. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the email did not go out. Later it is a new request.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3919,7 +3920,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_rename_products",
-    "description": "Rename one or many products in ReplenishRadar, with a preview and an undo. Only the name in ReplenishRadar changes, never the Shopify or Amazon listing. First call it with renames alone: nothing is saved, and it returns how each product reads on a purchase order now and after (the variant label is added after the name unless the name already contains it), any entry that cannot be saved, other products a new name would read the same as, and a preview_token. Show that to the user. Then call it again with the same renames, apply true and the preview_token to save. Every product is saved or none is. The result's action_id undoes it: pass it as undo_action_id. To make a product group read the same whichever store each product came from, set name and variant_label together.",
+    "description": "Rename one or many products in ReplenishRadar, with a preview and an undo. Only the name in ReplenishRadar changes, never the Shopify or Amazon listing. First call it with renames alone: nothing is saved, and it returns how each product reads on a purchase order now and after (the variant label is added after the name unless the name already contains it), any entry that cannot be saved, other products a new name would read the same as, and a preview_token. Show that to the user. Then call it again with the same renames, apply true and the preview_token to save. Every product is saved or none is. The result's action_id undoes it: pass it as undo_action_id. To make a product group read the same whichever store each product came from, set name and variant_label together. Refused for a product of a supplier whose orders send themselves: a person renames that one in ReplenishRadar.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4015,7 +4016,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_update_supplier",
-    "description": "Correct a supplier's lead time or order minimums. Send only what changes. With preview true nothing is saved and the answer shows before and after. Orders already created keep their dates and quantities; suggestions follow the new values the next time they are worked out. timing_notes says when planning will not use the new lead time at once, or when some products have their own. Refused for a supplier whose orders send themselves: a person changes that one in ReplenishRadar. Needs the manager role. minimum_order_value needs a key that includes costs.",
+    "description": "Correct a supplier's lead time or order minimums. Send only what changes. With preview true nothing is saved and the answer shows before and after. Orders already created keep their dates and quantities; suggestions follow the new values the next time they are worked out. timing_notes says when planning will not use the new lead time at once, or when some products have their own. Refused for a supplier whose orders send themselves: a person changes that one in ReplenishRadar. The steps a supplier's orders go through are set with rr_set_order_stages. Needs the manager role. minimum_order_value needs a key that includes costs.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4057,6 +4058,82 @@ const TOOLS: ToolDefinition[] = [
     },
     "annotations": {
       "title": "Correct a supplier's lead time or minimums",
+      "readOnlyHint": false,
+      "openWorldHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "rr_set_order_stages",
+    "description": "Set which steps a supplier's orders go through, for one supplier or, with company_default true, as the company default that suppliers follow unless they have their own answer. Five questions: a quote before ordering, paperwork (a proforma invoice or an order confirmation) after ordering, and whether production, shipping and payments are tracked. Without save true nothing changes: the answer shows each answer before and after, how many open orders follow, and for the company default how many suppliers follow it. A target with no answers reads them. A question left out keeps its answer; same_as_company hands a supplier's answer back to the company. Refused, with where a person makes the change, when it would stop a quote being asked for first or set a supplier to never be asked (an assistant can only start asking: only_a_person_can_reverse), when the supplier's orders send themselves, or when an order a supplier already holds would show different steps on the supplier's own page (in_the_way). Nothing is emailed. Needs the manager role. payments needs a key that includes costs.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "vendor_id": {
+          "type": "string",
+          "description": "The supplier's id, from rr_list_suppliers. Use this or supplier_name."
+        },
+        "supplier_name": {
+          "type": "string",
+          "description": "The supplier's name. If two share it, send vendor_id instead."
+        },
+        "company_default": {
+          "type": "boolean",
+          "description": "True sets the company default. Send no supplier with it."
+        },
+        "quote_before_ordering": {
+          "type": "string",
+          "enum": [
+            "ask_first",
+            "not_needed",
+            "same_as_company"
+          ],
+          "description": "ask_first: a quote comes before approval, and the order is not sent automatically."
+        },
+        "paperwork_after_ordering": {
+          "type": "string",
+          "enum": [
+            "expected",
+            "not_expected",
+            "same_as_company"
+          ]
+        },
+        "production": {
+          "type": "string",
+          "enum": [
+            "tracked",
+            "not_tracked",
+            "same_as_company"
+          ]
+        },
+        "shipping": {
+          "type": "string",
+          "enum": [
+            "tracked",
+            "not_tracked",
+            "same_as_company"
+          ]
+        },
+        "payments": {
+          "type": "string",
+          "enum": [
+            "tracked",
+            "tracked_with_deposit",
+            "not_tracked",
+            "same_as_company"
+          ],
+          "description": "Whether what the store pays this supplier is recorded here."
+        },
+        "save": {
+          "type": "boolean",
+          "description": "Only true saves. Otherwise the answer shows what would happen. Default false."
+        }
+      },
+      "required": []
+    },
+    "annotations": {
+      "title": "Set the steps a supplier's orders go through",
       "readOnlyHint": false,
       "openWorldHint": false,
       "destructiveHint": true,
@@ -4307,7 +4384,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_change_product_sku",
-    "description": "Change one product's SKU in ReplenishRadar, carrying its supplier terms, settings and history. Without save true nothing changes and the answer shows before and after. It does not change the SKU on Shopify or Amazon: the store's own listing keeps its SKU, and store_listing_skus lists the ones that differ. Refused when another product has the SKU. To rename a product's name, use rr_rename_products. Needs the manager role.",
+    "description": "Change one product's SKU in ReplenishRadar, carrying its supplier terms, settings and history. Without save true nothing changes and the answer shows before and after. It does not change the SKU on Shopify or Amazon: the store's own listing keeps its SKU, and store_listing_skus lists the ones that differ. Refused when another product has the SKU, and for a product of a supplier whose orders send themselves. To rename a product's name, use rr_rename_products. Needs the manager role.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4680,7 +4757,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_archive_supplier",
-    "description": "Archive one supplier, so nothing new is ordered from it, or bring an archived one back with restore true. Without save true nothing changes and the answer shows what would, including open_orders it is on: those stay as they are. Its history is kept. Products it was the main supplier of are left without one until it is brought back or another is chosen. A supplier that comes back does not start sending orders by itself again. One that was merged into another supplier is brought back by a person. Needs the manager role.",
+    "description": "Archive one supplier, so nothing new is ordered from it, or bring an archived one back with restore true. Without save true nothing changes and the answer shows what would, including open_orders it is on: those stay as they are. In that answer allowed false means saving would be refused, and refusal says why. Its history is kept. Products it was the main supplier of are left without one until it is brought back or another is chosen. A supplier that comes back does not start sending orders by itself again. One that was merged into another supplier is brought back by a person. Needs the manager role.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4717,7 +4794,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_remove_product",
-    "description": "Remove one product from the catalog, for example one added by mistake, or bring a removed one back with restore true. Without save true nothing changes and the answer shows what would. Refused while the product has units on hand, reserved or held, is on an open order, transfer or stock count, or is still listed by a connected store: in_the_way says which. For a product the store still sells, use rr_set_product_status. History is kept. A removed SKU stays out of the catalog even if a store lists it later. It comes back with no stock. Needs the manager role.",
+    "description": "Remove one product from the catalog, for example one added by mistake, or bring a removed one back with restore true. Without save true nothing changes and the answer shows what would: allowed false means saving would be refused, refusal says why and in_the_way lists what was found in the way. Saving is refused while the product has units on hand, reserved or held, is on an open order, transfer or stock count, or is still listed by a connected store. For a product the store still sells, use rr_set_product_status. History is kept. A removed SKU stays out of the catalog even if a store lists it later. It comes back with no stock. Needs the manager role.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4750,7 +4827,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_set_location_active",
-    "description": "Switch a location the seller manages by hand off, or back on. Without save true nothing changes and the answer shows what would. Switching off is refused while the location holds any units or is on an open order, transfer or stock count, and switching on while it holds units: in_the_way says which. A location of a store or of Amazon, one an Amazon store ships its own orders from, the default location and the last one in use are refused too. Needs the manager role.",
+    "description": "Switch a location the seller manages by hand off, or back on. Without save true nothing changes and the answer shows what would: allowed false means saving would be refused, refusal says why and in_the_way lists what was found in the way. Saving a switch off is refused while the location holds any units or is on an open order, transfer or stock count, and a switch on while it holds units. A location of a store or of Amazon, one an Amazon store ships its own orders from, the default location and the last one in use are refused too. Needs the manager role.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4785,7 +4862,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_cancel_stock_count",
-    "description": "Cancel a stock count that is not finished, so its products can be counted again. Without save true nothing changes and the answer shows what would. If the count was already being applied, already_in_stock lists the lines that changed stock: cancelling never reverses them. A finished count is refused; correct a figure with rr_prepare_stock_correction. Needs the manager role.",
+    "description": "Cancel a stock count that is not finished, so its products can be counted again. Without save true nothing changes and the answer shows what would. If the count was already being applied, already_in_stock lists the lines that changed stock: cancelling never reverses them. Saving is refused for a finished count; correct a figure with rr_prepare_stock_correction. In the answer without save, allowed false means saving would be refused, and refusal says why. Needs the manager role.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4818,7 +4895,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_remove_purchase_order_document",
-    "description": "Remove one file attached to a purchase order, whoever attached it. Without save true nothing changes and the answer shows which file would go. The file is deleted and cannot be brought back; the order's history says it was there. proforma_details_stay is true when the order keeps proforma details that were saved beside the file.",
+    "description": "Shows which file would be removed from an order. Only a person can remove it on the order's Documents tab in ReplenishRadar. Never pass save true.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4832,7 +4909,10 @@ const TOOLS: ToolDefinition[] = [
         },
         "save": {
           "type": "boolean",
-          "description": "Only true saves. Otherwise the answer shows what would happen. Default false."
+          "enum": [
+            false
+          ],
+          "description": "Preview only. A person removes files in the app."
         }
       },
       "required": [
@@ -4841,10 +4921,10 @@ const TOOLS: ToolDefinition[] = [
       ]
     },
     "annotations": {
-      "title": "Remove a file from an order",
-      "readOnlyHint": false,
+      "title": "Preview file removal from an order",
+      "readOnlyHint": true,
       "openWorldHint": false,
-      "destructiveHint": true,
+      "destructiveHint": false,
       "idempotentHint": true
     }
   },
@@ -4905,7 +4985,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     "name": "rr_import_records",
-    "description": "Import CSV text. Without save true nothing is saved and the answer counts what would be created, updated and unchanged. A file saves whole or not at all; refused names bad rows by line. Blank cells change nothing; moq_per_sku 0 says no minimum. Columns. suppliers: name, email, contact_name, phone, lead_time_days, moq_per_sku, min_order_value, min_order_qty, casepack_qty, increment_qty, payment_terms, currency, notes. supplier_terms (per supplier and product): vendor_name, sku, vendor_part_number (needed when new), pack_size, moq, order_multiple, default_unit_cost, lead_time_days. products (adds new ones only): sku, name. opening_stock: location, sku, quantity; a manager confirms it at review_url before stock changes, and a new file for a place replaces a waiting one. Cost columns need a connection with costs. Rows for a supplier whose orders send themselves are refused. Sending the same file again changes nothing that already matches it.",
+    "description": "Import CSV text. Without save true nothing is saved and the answer counts what would be created, updated and unchanged. A file saves whole or not at all; refused names bad rows by line. Blank cells change nothing; moq_per_sku 0 says no minimum. Columns. suppliers: name, email, contact_name, phone, lead_time_days, moq_per_sku, min_order_value, min_order_qty, casepack_qty, increment_qty, currency, notes. A person sets payment terms in the app. supplier_terms (per supplier and product): vendor_name, sku, vendor_part_number (needed when new), pack_size, moq, order_multiple, default_unit_cost, lead_time_days. products (adds new ones only): sku, name. opening_stock: location, sku, quantity; a manager confirms it at review_url before stock changes, and a new file for a place replaces a waiting one. Cost columns need a connection with costs. Rows for a supplier whose orders send themselves are refused. Sending the same file again changes nothing that already matches it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4925,7 +5005,7 @@ const TOOLS: ToolDefinition[] = [
         },
         "save": {
           "type": "boolean",
-          "description": "Only true saves. Otherwise the answer shows what would happen. Default false."
+          "description": "True saves. Default false previews."
         }
       },
       "required": [
@@ -4945,7 +5025,7 @@ const TOOLS: ToolDefinition[] = [
 
 async function main() {
   const server = new Server(
-    { name: 'replenishradar', version: '1.22.1' },
+    { name: 'replenishradar', version: '1.23.0' },
     { capabilities: { tools: {} }, instructions: INSTRUCTIONS },
   );
 

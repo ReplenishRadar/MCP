@@ -1,6 +1,6 @@
 # Security policy
 
-Report a vulnerability in this server, the ReplenishRadar API it calls, or the Claude plugin in `claude-plugin/` to security@replenishradar.com. Please do not open a public issue for it.
+Report a vulnerability in this server, the ReplenishRadar API it calls, the Claude plugin in `claude-plugin/`, the Cursor and Grok plugin in `cursor-plugin/` or the Gemini CLI extension to security@replenishradar.com. Please do not open a public issue for it.
 
 Our full policy, including what is in scope and how we acknowledge reports, is at https://replenishradar.com/security.
 

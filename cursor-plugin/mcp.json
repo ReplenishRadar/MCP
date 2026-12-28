@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "replenishradar": {
+      "type": "http",
+      "url": "https://api.replenishradar.com/api/mcp",
+      "headers": {
+        "Authorization": "Bearer ${REPLENISHRADAR_API_KEY}"
+      }
+    }
+  }
+}

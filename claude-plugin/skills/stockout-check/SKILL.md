@@ -16,7 +16,7 @@ A short daily read of the store: what is about to run out, what alerts are open,
 
 ## The answer
 
-Lead with the count: "3 products are critical, 5 are high risk." Then list the critical products with the days until each runs out and the suggested order quantity (`planned_order.qty`). Keep high-risk products to a short list unless the seller asks for all of them. Mention open critical alerts that are not already covered by the stockout list (for example a sync failure). Close with how current the data is.
+Lead with the count: "3 products are critical, 5 are high risk." Then list the critical products with the days until each runs out and the suggested order quantity (`qty` in `planned_order`). Keep high-risk products to a short list unless the seller asks for all of them. Mention open critical alerts that are not already covered by the stockout list (for example a sync failure). Close with how current the data is.
 
 ## Rules that keep the answer honest
 
@@ -28,7 +28,7 @@ Lead with the count: "3 products are critical, 5 are high risk." Then list the c
 
 - "What should I order?" Use the weekly-reorder-review skill.
 - "Tell me more about this product." Use the sku-deep-dive skill.
-- "What is new since yesterday?" or "tell me when something comes up." Call `rr_list_whats_new`. It lists alerts and recommendations that opened, syncs that failed, supplier replies and changes assistants made, oldest first. Keep `next_since` from the last page and pass it as `since` next time, so nothing is missed or repeated.
+- "What is new since yesterday?" or "tell me when something comes up." Call `rr_list_whats_new`. It lists alerts and recommendations that opened, syncs that failed, supplier replies, changes assistants made and approval requests that lapsed with nobody answering, oldest first. Keep `next_since` from the last page and pass it as `since` next time, so nothing is missed or repeated.
 - "What happened this week?" Call `rr_get_recent_activity`. It covers the last 7 days unless you pass `days` (up to 30) and returns counts only: alerts created and resolved, purchase orders created and received, sync runs and failures. It contains no money amounts.
 - "Is anything about to expire?" Use the expiry-check skill.
 - "Dismiss that alert." Call `rr_dismiss_alert` with the `alert_id`. The alert stays away until it gets worse, or its cause goes away and comes back. To bring one back, find the row in `rr_list_assistant_changes` and call `rr_undo_assistant_change` with its `id`. Both need the "make changes" permission.

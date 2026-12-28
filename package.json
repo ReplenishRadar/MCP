@@ -1,6 +1,6 @@
 {
   "name": "@replenishradar/mcp-server",
-  "version": "1.22.1",
+  "version": "1.23.0",
   "mcpName": "io.github.ReplenishRadar/MCP",
   "description": "ReplenishRadar MCP server - connects Claude Desktop and other MCP clients to the ReplenishRadar REST API",
   "homepage": "https://replenishradar.com/docs/mcp",
@@ -41,7 +41,7 @@
     "prepublishOnly": "npm run test:public:src && npm run build && npm run test:public"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.0"
+    "@modelcontextprotocol/sdk": "1.32.0"
   },
   "overrides": {
     "hono": "^4.13.23",
