@@ -33,15 +33,15 @@ To pass it on instead, neither of these emails anyone:
 - **A page the supplier fills in**: the supplier page tool makes one. The supplier opens it and types prices there. On a draft it asks for a quote and never shows the seller's costs, and it is refused until the seller has asked for prices on that order in ReplenishRadar themselves. Say that anyone who gets the page can open it without signing in, including anyone it is forwarded to.
 - **A spreadsheet**: `rr_get_purchase_order_pdf` with `document_type` `quote_request` and `format` `xlsx`. On a draft it shows the products as the seller last asked that supplier for prices, and it is refused until the seller has asked for prices on that order in ReplenishRadar themselves.
 
-When the spreadsheet comes back filled in, ask the seller to add it on the order's Supplier Response tab in ReplenishRadar, which reads it there. If it is already among the order's files:
+When the spreadsheet comes back filled in, ask the seller to add it on the order's Supplier tab in ReplenishRadar, which reads it there. If it is already among the order's files:
 
 1. Find its id with `rr_list_purchase_order_documents`, then call `rr_read_supplier_quote` without `save`.
 2. Read the seller the prices and every row under `problems`. Never fill in a price for a row it could not read. `unpriced` names the lines left blank.
-3. Only when they agree, call it again with `save` true. The order has not changed yet: they accept the reply in ReplenishRadar, on the order's Supplier Response tab.
+3. Only when they agree, call it again with `save` true. The order has not changed yet: they accept the reply in ReplenishRadar, on the order's Supplier tab.
 
 ## After an order is sent
 
-- What the supplier said: `rr_list_supplier_replies`. Lead with `needs_your_answer`; accepting or rejecting a reply is done in ReplenishRadar. Name the `changed_lines`, and say how many lines were accepted as ordered. If `bank_details_proposed` or `payment_details_in_text` is true, tell the seller to confirm bank details with the supplier before paying. The order's Supplier Response tab in ReplenishRadar shows the message. It checks only details entered in the form's bank fields, not a number written in the message.
+- What the supplier said: `rr_list_supplier_replies`. Lead with `needs_your_answer`; accepting or rejecting a reply is done in ReplenishRadar. Name the `changed_lines`, and say how many lines were accepted as ordered. If `bank_details_proposed` or `payment_details_in_text` is true, tell the seller to confirm bank details with the supplier before paying. The order's Supplier tab in ReplenishRadar shows the message. It checks only details entered in the form's bank fields, not a number written in the message.
 - Where it is: `rr_get_purchase_order_progress`. Give the `date` in `arrival` and say whether it comes from a shipment or the order. If `supplier_proposed_date` is set, say the supplier has asked for that date and nobody has accepted it.
 - What is owed: `rr_get_purchase_order_payments`. If `payments_tracked` is false, say that ReplenishRadar does not track payments for that order, so it cannot say whether it has been paid or what is still owed; any payments listed are only the ones someone recorded. If the `blocked_reason` in `payment` is `invoice_match_required`, the supplier's invoice has to be entered and matched first (`rr_enter_supplier_invoice`); a deposit can still be recorded. If `remaining_is_complete` is false, say which charges the balance leaves out.
 - How a supplier is ordered from: `ordering_rules` on `rr_list_suppliers`. Changing those rules is done in ReplenishRadar.
@@ -49,6 +49,10 @@ When the spreadsheet comes back filled in, ask the seller to add it on the order
 - A cost that is a guess: send `cost_is_estimate` true with it in `line_changes`, and false with the supplier's price once it comes. `spending` on the order says how much of the total is still an estimate; say that beside the total.
 - Expected freight or a budget: `rr_set_order_spending_plan`. Report `left_to_spend`, or how far over the limit the order is, and that the limit does not stop the order from being sent. It is never on anything the supplier gets.
 - Correcting a lead time or an order minimum: `rr_update_supplier` with `preview` true, show before and after, then send it again without `preview`. Pass on `timing_notes`.
+- A supplier's contact name, phone, address, terms, timezone or legal name learned while working an order: send it on `rr_update_supplier`. It is saved as a suggestion, not on the supplier's card, so say that a manager has to use it on the supplier's Details tab in ReplenishRadar and give the `review_url`. Never say the card was updated. Leave bank details out of it; they go through `rr_suggest_supplier_bank_details`.
+- A supplier's bank details on a proforma or an invoice: `rr_suggest_supplier_bank_details` with the file's id and the values exactly as the file states them. Only a file a person on the seller's team attached is taken, so on a refusal ask the seller to attach it on the order's Documents tab. They wait for a manager: say so, give the `review_url`, and never say the account was saved or is safe to pay.
+- Something worth remembering about a supplier (a holiday shutdown, how they like to be paid, who to ask for): `note` on `rr_update_supplier`. It is added to the supplier's dated notes under the assistant's name and replaces nothing.
+- What is still waiting on a supplier: `suggested_details` on `rr_get_supplier`.
 - Which steps a supplier's orders go through: `order_stages` on `rr_get_supplier`. For each question say the answer in force and whether it is the supplier's own, the company's or the built-in one.
 - Changing those steps: `rr_set_order_stages`. Call it without `save` first, show each answer before and after and how many open orders follow, then call it again with `save` true once the seller agrees. Send `company_default` true only when the seller means every supplier without an answer of its own, and say how many suppliers follow it. When `only_a_person_can_reverse` is true, say before saving that asking for a quote first can only be switched off again by a person. If it is refused, give the reason and say the change is made in ReplenishRadar, on the supplier's Purchasing tab or in Settings: an assistant cannot stop a quote being asked for first, cannot change a supplier whose orders send themselves, and cannot change the steps on an order a supplier already holds (`in_the_way` names those orders).
 - What orders on the way will cost: `rr_get_upcoming_order_costs`. Call it the cost of goods still to arrive, never what is owed. When `alerts` has a cash alert, explain it with that alert's own numbers and do not add them to the totals.
@@ -73,8 +77,9 @@ When the supplier owes a step on an order that ReplenishRadar emailed them, use 
 ## Files attached to an order
 
 - Open one: `rr_list_purchase_order_documents` for the ids, then `rr_get_purchase_order_document`. What it returns opens the file and works for an hour. If `added_by` is supplier and the file shows bank details, tell the seller to confirm them with the supplier before paying.
-- Attach one, such as label files: the seller adds it in ReplenishRadar, on the order's Documents tab. Say which file and which order. The file is not emailed to the supplier.
-- To check which file to remove, use `rr_remove_purchase_order_document`. Only the seller can remove it, on the order's Documents tab in ReplenishRadar.
+- Attach one, such as label files: the seller adds it in ReplenishRadar, on the order's Files tab. Say which file and which order. The file is not emailed to the supplier.
+- Delete one this connection attached, such as a test file: `rr_remove_purchase_order_document` without `save` says whether it can. Get a yes, then call it with `save` true. It cannot be brought back. When `allowed` is false, pass on why: the seller deletes that file on the order's Files tab in ReplenishRadar.
+- `checked` is given only for a file the supplier sent. It says whether a person looked at it.
 
 ## A spreadsheet of orders, stock or sales
 
@@ -92,7 +97,9 @@ Before any change, show the seller exactly what will change and get a yes.
 | Get approval | `rr_request_purchase_order_approval` | A manager approves in ReplenishRadar within 15 minutes. No email is sent. See Approval requests. |
 | Take back an approval request made by mistake | `rr_request_purchase_order_approval` with `withdraw` true | The order is unchanged. See Approval requests. |
 | Send to the supplier | `rr_send_purchase_order` | See below. |
-| Record the supplier's proforma invoice | `rr_record_proforma_invoice` | Only with details the seller gives you. Send only the fields you have. |
+| Record the supplier's proforma invoice | `rr_record_proforma_invoice` | Before the order is sent it only compares: send the invoice's lines, charges and deductions, or its attached Excel or CSV file. Read the seller every difference. On a sent order it saves the details. |
+| Mark a scheduled payment paid or cancel it, add a missing bank reference or receipt | `rr_update_purchase_order_payment` | See Money on an order. |
+| Ask the supplier whether a payment arrived | `rr_ask_supplier_about_payment` | Emails the supplier, so ask first. Once a day for one payment. |
 | Record a payment, enter the supplier's invoice, add freight or duty | `rr_record_purchase_order_payment`, `rr_enter_supplier_invoice`, `rr_add_purchase_order_charge` | See Money on an order. |
 | Record money a supplier owes, or use it on an order | `rr_record_supplier_credit`, `rr_use_supplier_credit` | `rr_list_supplier_credits` shows what is owed. See Money on an order. |
 | Receive a delivery | `rr_prepare_purchase_order_receipt` | Prepares the receipt; the seller confirms it in ReplenishRadar. See Receiving a delivery. |
@@ -112,7 +119,11 @@ If the order was set to send itself, a change stops that: tell the seller it now
 
 These need a connection that includes costs. Read `rr_get_purchase_order_payments` first: it says what is owed, what was paid and what holds a payment back.
 
-- **A payment** records money the seller has already sent. It moves none. The supplier is emailed only with `notify_supplier` true, so ask first. A balance or full payment can wait for a matched invoice; a deposit never does.
+- **A payment** records money the seller has already sent. It moves none. Give the bank's own number as `reference`: the supplier can read it. The supplier is emailed only with `notify_supplier` true, so ask first.
+- **A full or balance payment that is held** waits for a matched invoice, or for every difference on the supplier's proforma to be accepted. `next_step` in `payment` says which. Never record it as a deposit to get past that: the order would then say a deposit was paid.
+- **A payment that has not left the bank** is recorded with `status` `scheduled` and `paid_on` as the day it goes out. The order does not count it as paid. Once the seller says it left, use `rr_update_purchase_order_payment` with `action` `mark_paid`. Cancelling it here stops nothing at the bank, so say that.
+- **Did it arrive?** For a wire abroad, ask some days after it left with `rr_ask_supplier_about_payment`, not when recording it.
+- **A receipt** is attached to the order as document type `receipt`, then to the payment. The supplier does not see it until a person shows it: give the seller the `receipt_review_url`.
 - **Money the supplier owes** shows as `supplier_credit`. When the `available` amount in `supplier_credit` is above zero, tell the seller before they pay the whole amount, and offer `rr_use_supplier_credit` once the order is sent. When the `overpaid_by` amount in `supplier_credit` is above zero, offer to record it with `rr_record_supplier_credit`, `about_po_id` and `from_overpayment` true. A credit for anything else, such as a short delivery, is recorded with the seller's own amount and reason. Neither tool tells the supplier: the seller asks them to deduct it.
 - **An invoice** is entered with the quantities and unit costs printed on it, never copied from the order: copying hides the mismatch the check is for. Read `differences` to the seller. A manager approves a mismatch in ReplenishRadar.
 - **A charge** (freight, duty, insurance and so on) raises what the order owes and each unit's landed cost. It is added once the order has left draft, and removed only in ReplenishRadar.

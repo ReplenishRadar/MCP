@@ -33,6 +33,7 @@ Claude asks before every change. Sending a purchase order emails your supplier, 
 | expiry-check | Lots likely to expire before they sell, and when to send the next shipment |
 | overstock-review | Slow movers, dead stock and the cash tied up in them |
 | stock-count-update | Recording a count at a location you manage by hand, or adding one |
+| send-to-amazon | Sending your own stock to Amazon: packing, the shipment, labels and pickup |
 | data-health-check | Store connection, sync freshness and setup next steps |
 
 ## Data
