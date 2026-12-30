@@ -36,7 +36,7 @@ The [connector guide](https://replenishradar.com/docs/connector) covers each ste
 and what each permission allows.
 
 In Claude Code, the plugin in this repository's `claude-plugin` folder adds the same
-connector with nine skills for the routines sellers run:
+connector with skills for the routines sellers run:
 
 ```text
 /plugin install replenishradar --marketplace ReplenishRadar/MCP
@@ -101,9 +101,9 @@ evaluating agent to the wrong conclusion about a real outage.
 ## Available Tools
 
 <!-- generated:tools:start -->
-136 tools. Generated from `tools.manifest.json`; do not edit by hand.
+Generated from `tools.manifest.json`; do not edit by hand.
 
-### Read (66)
+### Read
 
 Standard includes limited read API access. Growth adds diagnosis/status read tools.
 
@@ -176,7 +176,7 @@ Standard includes limited read API access. Growth adds diagnosis/status read too
 | `rr_get_amazon_send_readiness` | Check whether products, or an existing transfer, are ready to be sent to Amazon, and what is in the way. |
 | `rr_get_send_to_amazon` | Follow a shipment to Amazon for one transfer: what is happening, who it waits on and what to do next. |
 
-### Basic write (Standard tier and up) (43)
+### Basic write (Standard tier and up)
 
 Safe, low-blast-radius writes - no money or stock mutation.
 
@@ -226,7 +226,7 @@ Safe, low-blast-radius writes - no money or stock mutation.
 | `rr_prepare_stock_correction` | Prepare a correction of N units of one product at one location, with a reason, for a manager to confirm in ReplenishRadar. |
 | `rr_import_records` | Import CSV text. |
 
-### Sensitive write (Growth tier and up) (27)
+### Sensitive write (Growth tier and up)
 
 Money / stock mutation.
 
@@ -287,11 +287,13 @@ Per-API-key spend budgets - per-PO value cap, rolling-24h daily cap, max transfe
 
 ## Rate Limits
 
-All of an account's API keys share its plan's calls per hour.
+All of an account's API keys share its plan's calls per hour. Keys start on the Standard plan.
 
-- **Standard** ($99/mo): 10 calls/hour, read + basic-write tools
-- **Growth** ($199/mo): 100 calls/hour, read + basic + sensitive read/write + diagnosis/status tools
-- **Scale** ($499/mo): 1,000 calls/hour, full read + write capability set
+- **Standard**: read and basic-write tools
+- **Growth**: adds the sensitive read and write tools and the diagnosis and status tools, with a higher limit
+- **Scale**: the same tools as Growth, with a higher limit again
+
+Each plan's current limit is in the [MCP docs](https://replenishradar.com/docs/mcp#rate-limits), and its price is on the [pricing page](https://replenishradar.com/pricing).
 
 ## Learn More
 
