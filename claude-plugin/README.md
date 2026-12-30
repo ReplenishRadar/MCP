@@ -1,6 +1,6 @@
 # ReplenishRadar for Claude
 
-ReplenishRadar connects your Shopify and Amazon sales and stock into one view. This plugin gives Claude the ReplenishRadar connector plus nine skills that turn its tools into the inventory routines sellers actually run: a weekly reorder plan, a daily stockout check, a deep dive on one product, follow-through on recommendations and purchase orders, expiry and overstock reviews, stock counts, and a data health check.
+ReplenishRadar connects your Shopify and Amazon sales and stock into one view. This plugin gives Claude the ReplenishRadar connector plus skills that turn its tools into the inventory routines sellers actually run: a weekly reorder plan, a daily stockout check, a deep dive on one product, follow-through on recommendations and purchase orders, expiry and overstock reviews, stock counts, and a data health check.
 
 You need a ReplenishRadar account with a connected store.
 

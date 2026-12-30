@@ -89,7 +89,6 @@
     "accessTiers": [
       {
         "tier": "Standard",
-        "price": "$99/mo",
         "access": "read + basic_write",
         "calls": "10/hr",
         "write": "Basic-write tools only when selected on the key",
@@ -97,7 +96,6 @@
       },
       {
         "tier": "Growth",
-        "price": "$199/mo",
         "access": "read + basic_write + sensitive_read + sensitive_write",
         "calls": "100/hr",
         "write": "Capability and tool-group gated",
@@ -105,7 +103,6 @@
       },
       {
         "tier": "Scale",
-        "price": "$499/mo",
         "access": "read + basic_write + sensitive_read + sensitive_write",
         "calls": "1,000/hr",
         "write": "Capability and tool-group gated",
@@ -113,7 +110,6 @@
       },
       {
         "tier": "Enterprise",
-        "price": "Custom",
         "access": "read + basic_write + sensitive_read + sensitive_write",
         "calls": "Unlimited",
         "write": "Capability and tool-group gated",
