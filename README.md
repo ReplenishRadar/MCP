@@ -88,9 +88,10 @@ GET https://api.replenishradar.com/api/public/demo       # the read tools, no ke
 GET https://api.replenishradar.com/api/public/calc       # reorder point, safety stock and more, on your own numbers
 ```
 
-The sandbox key lasts 24 hours and is read-only. It is pinned to a shared
-synthetic demo organization, never production tenant data, and responses are
-tagged `sandbox=true`. Treat the one-time key as a secret and never publish it.
+The sandbox key lasts 24 hours on a first visit and is read-only. It is pinned
+to a shared synthetic demo organization, never production tenant data, and
+responses are tagged `sandbox=true`. Treat the key as a secret and never publish
+it.
 
 If a positive verdict comes back without a key, that is a fault on our side
 rather than a limit you have hit, and the keyless endpoints above still work.
@@ -100,9 +101,9 @@ evaluating agent to the wrong conclusion about a real outage.
 ## Available Tools
 
 <!-- generated:tools:start -->
-122 tools. Generated from `tools.manifest.json`; do not edit by hand.
+136 tools. Generated from `tools.manifest.json`; do not edit by hand.
 
-### Read (64)
+### Read (66)
 
 Standard includes limited read API access. Growth adds diagnosis/status read tools.
 
@@ -172,8 +173,10 @@ Standard includes limited read API access. Growth adds diagnosis/status read too
 | `rr_list_returns` | Units returned per product over a window, most returned first, with units sold and the return rate. |
 | `rr_get_scenario` | What happens to one product if its demand changes by a percent, or its supplier takes some days longer: the day it runs out and the units to order, each as things are and in the scenario. |
 | `rr_get_data_export` | Make a CSV file of purchase orders (one row per order line), stock (one row per product and location, as of now) or daily sales, and return a download link that works for one hour. |
+| `rr_get_amazon_send_readiness` | Check whether products, or an existing transfer, are ready to be sent to Amazon, and what is in the way. |
+| `rr_get_send_to_amazon` | Follow a shipment to Amazon for one transfer: what is happening, who it waits on and what to do next. |
 
-### Basic write (Standard tier and up) (41)
+### Basic write (Standard tier and up) (43)
 
 Safe, low-blast-radius writes - no money or stock mutation.
 
@@ -182,7 +185,7 @@ Safe, low-blast-radius writes - no money or stock mutation.
 | `rr_set_order_spending_plan` | Set the freight the buyer expects on an order and the most they want to spend on it, freight included, in the order's currency. |
 | `rr_add_purchase_order_note` | Add a note to a purchase order: context the seller wants kept on the order record (e.g., 'supplier confirmed lead time'). |
 | `rr_request_purchase_order_approval` | Ask a manager to approve a draft/review PO. |
-| `rr_record_proforma_invoice` | Record a supplier's proforma invoice (PI) on a purchase order: its number, date, total and payment terms. |
+| `rr_record_proforma_invoice` | Record a supplier's proforma invoice (PI) on a purchase order. |
 | `rr_prepare_purchase_order_receipt` | Prepare the receipt of a delivered purchase order for a person to check and confirm in ReplenishRadar. |
 | `rr_get_purchase_order_upload_link` | Get a one-time address that attaches one file to a purchase order: send the file there as the body within 15 minutes, with the headers in the answer. |
 | `rr_add_recommendation_note` | Add a note to a recommendation: context the seller wants kept on the recommendation itself rather than on a purchase order. |
@@ -200,7 +203,8 @@ Safe, low-blast-radius writes - no money or stock mutation.
 | `rr_remove_keep_back_rule` | Remove a keep-back rule so the location stops holding that stock back. |
 | `rr_rename_products` | Rename one or many products in ReplenishRadar, with a preview and an undo. |
 | `rr_replace_product` | Mark a product as the new version of an older one. |
-| `rr_update_supplier` | Correct a supplier's lead time or order minimums. |
+| `rr_update_supplier` | Update what is known about one supplier. |
+| `rr_suggest_supplier_bank_details` | Send a supplier's bank details, read from a file on one of its orders, for a manager to check. |
 | `rr_set_order_stages` | Set which steps a supplier's orders go through, for one supplier or, with company_default true, as the company default that suppliers follow unless they have their own answer. |
 | `rr_create_supplier` | Add one supplier; check rr_list_suppliers first. |
 | `rr_create_product` | Add one product that no connected store carries, such as a new item being bought before it is listed. |
@@ -212,16 +216,17 @@ Safe, low-blast-radius writes - no money or stock mutation.
 | `rr_set_product_bin` | Set or clear the shelf or bin code of one product at one location. |
 | `rr_start_stock_count` | Open a stock count at one location, for the SKUs named or, with none, everything stocked there. |
 | `rr_create_transfer` | Create a draft transfer of stock between two locations that the seller asks for. |
+| `rr_change_transfer` | Take products off a transfer that has not left, or cancel it. |
 | `rr_correct_receipt_lot` | Correct the lot code or expiry date recorded on one receipt of a purchase order. |
 | `rr_archive_supplier` | Archive one supplier, so nothing new is ordered from it, or bring an archived one back with restore true. |
 | `rr_remove_product` | Remove one product from the catalog, for example one added by mistake, or bring a removed one back with restore true. |
 | `rr_set_location_active` | Switch a location the seller manages by hand off, or back on. |
 | `rr_cancel_stock_count` | Cancel a stock count that is not finished, so its products can be counted again. |
-| `rr_remove_purchase_order_document` | Shows which file would be removed from an order. |
+| `rr_remove_purchase_order_document` | Delete one file this same connection attached to a purchase order, for example a test upload. |
 | `rr_prepare_stock_correction` | Prepare a correction of N units of one product at one location, with a reason, for a manager to confirm in ReplenishRadar. |
 | `rr_import_records` | Import CSV text. |
 
-### Sensitive write (Growth tier and up) (17)
+### Sensitive write (Growth tier and up) (27)
 
 Money / stock mutation.
 
@@ -230,9 +235,11 @@ Money / stock mutation.
 | `rr_create_purchase_order` | Create a draft purchase order for a supplier. |
 | `rr_import_purchase_orders` | Import open and historical purchase orders from a CSV export (the way in for a seller moving from another inventory tool). |
 | `rr_update_purchase_order` | Update a draft or suggested PO: its notes, expected_delivery_date or vendor_id, and its lines through line_changes (change a quantity, unit cost or name, add a product, or remove a line). |
-| `rr_send_purchase_order` | Send an approved PO: marks it sent (status='sent', sent_at=now) and emails the supplier the PO packet at the supplier's contact on file. |
+| `rr_send_purchase_order` | Send an approved PO: marks it sent and emails the PO packet to the supplier's contact on file. |
 | `rr_cancel_purchase_order` | Cancel a PO (status='cancelled'). |
 | `rr_record_purchase_order_payment` | Record a payment the seller has already made to a supplier for a purchase order: a deposit, a balance or the full amount. |
+| `rr_update_purchase_order_payment` | Follow up a payment on a purchase order. |
+| `rr_ask_supplier_about_payment` | Email a supplier to ask whether one recorded payment arrived, for example some days after an international wire. |
 | `rr_record_supplier_credit` | Record money a supplier owes the seller, for example after a short delivery, to use on a later order. |
 | `rr_use_supplier_credit` | Take a supplier credit off what a sent purchase order owes. |
 | `rr_enter_supplier_invoice` | Enter a supplier's invoice for a purchase order and see whether it matches what was ordered and received. |
@@ -240,10 +247,18 @@ Money / stock mutation.
 | `rr_create_supplier_link` | Make a private link a supplier opens to answer one purchase order without signing in. |
 | `rr_email_supplier_quote_request` | Email a supplier a request for a quote on a draft or suggested purchase order. |
 | `rr_remind_supplier` | Remind a supplier of the one step they owe on a purchase order that ReplenishRadar emailed to them: an answer to the order, when the goods will be ready, or the shipment and its tracking. |
-| `rr_read_supplier_quote` | Read the quote spreadsheet a supplier filled in, once it is attached to the order (rr_get_purchase_order_upload_link attaches one). |
+| `rr_read_supplier_quote` | Read a spreadsheet a supplier sent, once it is attached to the order (rr_get_purchase_order_upload_link attaches one): the quote spreadsheet ReplenishRadar makes, or a proforma invoice in the supplier's own Excel or CSV layout. |
 | `rr_create_location` | Create a manual stocking location: a warehouse, 3PL, WFS, in-transit or inbound location, with an optional address. |
 | `rr_set_stock_at_location` | Give the total the seller counted for one SKU at one manual location. |
 | `rr_trigger_sync` | Trigger an inventory sync for a connected Shopify or Amazon store. |
+| `rr_set_transfer_boxes` | Record how a transfer to Amazon is packed: each box's size, weight and contents. |
+| `rr_send_transfer_to_amazon` | Start sending a transfer to Amazon. |
+| `rr_answer_send_to_amazon` | Answer what a send to Amazon is waiting for, when rr_get_send_to_amazon names this tool. |
+| `rr_change_send_date` | Change the day the boxes of a send to Amazon will be ready, or set it again to get new prices when the old ones ran out. |
+| `rr_approve_amazon_shipping` | Approve one of Amazon's shipping prices for a send. |
+| `rr_cancel_send_to_amazon` | Cancel a send to Amazon. |
+| `rr_get_amazon_labels` | Get printable label files as links. |
+| `rr_mark_boxes_handed_over` | Record that the carrier has the boxes of a booked send. |
 <!-- generated:tools:end -->
 
 PO creation always starts as a **draft**. `rr_send_purchase_order` only sends a PO that was already human-approved.
@@ -271,6 +286,8 @@ Rules and limits:
 Per-API-key spend budgets - per-PO value cap, rolling-24h daily cap, max transfer quantity delta, an `autonomous_enabled` flag, and vendor / destination / transfer-source (or route-pair) allowlists - constrain what an autonomous key may buy or move. They are managed **only** by a human admin in Settings > Apps and AI (API keys card) (a JWT-admin Settings API); there is no MCP tool to read or change a budget, and an API key cannot reach the budget routes, not even for its own caps. Budgets are consumed only by autonomous send/commit, autonomous mode is off by default, and a denied autonomous action receives only a short decision reason - never the cap amounts, the allowlists, or another key's ledger.
 
 ## Rate Limits
+
+All of an account's API keys share its plan's calls per hour.
 
 - **Standard** ($99/mo): 10 calls/hour, read + basic-write tools
 - **Growth** ($199/mo): 100 calls/hour, read + basic + sensitive read/write + diagnosis/status tools

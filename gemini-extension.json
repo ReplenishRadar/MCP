@@ -1,6 +1,6 @@
 {
   "name": "replenishradar",
-  "version": "1.23.0",
+  "version": "1.27.0",
   "description": "Inventory, stockout risk, demand forecasts and purchase orders for your Shopify and Amazon store.",
   "mcpServers": {
     "replenishradar": {

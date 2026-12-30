@@ -34,7 +34,7 @@
       "description": "No-signup, read-only sandbox keys let you try the real read tools against synthetic demo data before signing up. Responses are tagged {\"sandbox\": true}.",
       "acquisition": "Cold start, no auth, no POST required: GET https://api.replenishradar.com/api/public/agent-intake?tier=B&channels=shopify,amazon&sku_count_band=500_2k&store_count=2&primary_pain=stockouts&autonomy_intent=read - a positive verdict returns a short-lived read-only sandbox key plus a stand-up kit. The same endpoint accepts a POST with a JSON body if you have one. If you cannot hold a key at all, the read tools are also runnable with no key at https://api.replenishradar.com/api/public/demo. The rr_evaluate_fit MCP tool returns the same verdict but requires a key, so use it to re-qualify in-session, not as the first step.",
       "read_only": true,
-      "expires": "24 hours after issue; request a new one when it runs out",
+      "expires": "24 hours after issue on a first visit; request a new one when it runs out",
       "keyless_alternative": "https://api.replenishradar.com/api/public/demo"
     },
     "transport": {
@@ -62,7 +62,7 @@
     "requirements": {
       "tier": "Standard includes read and basic_write API/MCP access; Growth adds sensitive_read and sensitive_write; Scale and Enterprise increase limits.",
       "writeAccess": "Write tools require a write-scope API key plus the required capability and selected tool group.",
-      "rateLimiting": "Per-key hourly limits with circuit breaker protection"
+      "rateLimiting": "Hourly limit shared by all of the account keys, with circuit breaker protection"
     },
     "tags": [
       "inventory-management",
@@ -330,7 +330,7 @@
     },
     {
       "name": "rr_list_supplier_replies",
-      "description": "What the supplier answered on a purchase order, newest first: confirmed, wants changes, or cannot supply. needs_your_answer is true on a reply nobody has accepted or rejected yet, which is done in ReplenishRadar. proposes holds new dates or terms for the whole order; changed_lines lists only lines that differ from what was ordered, and lines_as_ordered counts the rest. Bank details are left out: when bank_details_proposed or payment_details_in_text is true, tell the user to confirm bank details with the supplier before paying. The order's Supplier Response tab in ReplenishRadar shows the message; it checks only details entered in the form's bank fields, not a number written in the message. message is the supplier's own words.",
+      "description": "What the supplier answered on a purchase order, newest first: confirmed, wants changes, or cannot supply. needs_your_answer is true on a reply nobody has accepted or rejected yet, which is done in ReplenishRadar. proposes holds new dates or terms for the whole order; changed_lines lists only lines that differ from what was ordered, and lines_as_ordered counts the rest. Bank details are left out: when bank_details_proposed or payment_details_in_text is true, tell the user to confirm bank details with the supplier before paying. The order's Supplier tab in ReplenishRadar shows the message; it checks only details entered in the form's bank fields, not a number written in the message. message is the supplier's own words.",
       "category": "read",
       "capability": "read",
       "inputSchema": {
@@ -457,7 +457,7 @@
     },
     {
       "name": "rr_get_purchase_order_payments",
-      "description": "What a purchase order owes and what was paid: goods, freight and duty, payments, supplier invoices, and whether a payment can be recorded now. payment.blocked_reason is order_status, nothing_owed, invoice_match_required (a deposit is still allowed), could_not_check, or no_more_can_be_recorded (payments are not tracked and those recorded cover the total). remaining_is_complete is false when charges in another currency are left out of the balance. payments_tracked false means payments for this order are not followed in ReplenishRadar: payment_status is not_tracked, the amounts owed are null, and it cannot say whether the order is paid. supplier_credit.available is money the supplier owes that could be used on the order, also before it is sent; supplier_credit.overpaid_by is money paid beyond what the order owes. An answer through a supplier link does not prove the supplier got the money. Needs a connection that includes costs.",
+      "description": "What a purchase order owes and what was paid: goods, freight and duty, payments, supplier invoices, and whether a payment can be recorded now. payment.blocked_reason is order_status, nothing_owed, invoice_match_required (a deposit is still allowed; next_step says what lets a balance through), could_not_check, or no_more_can_be_recorded (payments are not tracked and those recorded cover the total). remaining_is_complete is false when charges in another currency are left out of the balance. payments_tracked false means payments for this order are not followed in ReplenishRadar: payment_status is not_tracked, the amounts owed are null, and it cannot say whether the order is paid. supplier_credit.available is money the supplier owes that could be used on the order, also before it is sent; supplier_credit.overpaid_by is money paid beyond what the order owes. scheduled_payments are set up and have not left: no figure counts them. An answer through a supplier link does not prove the supplier got the money. Needs a connection that includes costs.",
       "category": "read",
       "capability": "read",
       "inputSchema": {
@@ -518,7 +518,7 @@
     },
     {
       "name": "rr_list_purchase_order_documents",
-      "description": "List the documents attached to a purchase order, newest first.",
+      "description": "List the documents attached to a purchase order, newest first. checked is given only for a file the supplier sent: whether a person looked at it.",
       "category": "read",
       "capability": "read",
       "inputSchema": {
@@ -2052,7 +2052,7 @@
     },
     {
       "name": "rr_get_supplier",
-      "description": "One supplier in full: contacts, the lead time that was set, the one measured from past orders and which of them planning uses, order minimums, how often deliveries were on time or late, how many products come from it, and its ordering rules. deliveries.on_time_percent is null until enough orders with an expected date have arrived. minimum_per_product_answered false means nobody has said whether one product has a minimum, which is not the same as none; for the two order minimums null means none on file. order_stages gives the steps its orders go through, one entry per question (a quote before ordering, paperwork after ordering, production, shipping, payments): applies is the answer in force, from says whether it is the supplier's own, the company's or the built-in default, supplier_answer is null when the supplier follows the company, and company_answer is what the company says. rr_set_order_stages changes them. Payment terms and the minimum order value need a key that includes costs.",
+      "description": "One supplier in full: contacts, the lead time that was set, the one measured from past orders and which of them planning uses, order minimums, how often deliveries were on time or late, how many products come from it, and its ordering rules. deliveries.on_time_percent is null until enough orders with an expected date have arrived. minimum_per_product_answered false means nobody has said whether one product has a minimum, which is not the same as none; for the two order minimums null means none on file. order_stages gives the steps its orders go through, one entry per question (a quote before ordering, paperwork after ordering, production, shipping, payments): applies is the answer in force, from says whether it is the supplier's own, the company's or the built-in default, supplier_answer is null when the supplier follows the company, and company_answer is what the company says. rr_set_order_stages changes them. legal_name is the legal company name when it differs. suggested_details is what an assistant suggested for the card that still waits for a manager: it is not on the card, so do not report it as the supplier's details. bank_details_waiting says that bank details an assistant sent wait for a manager; the account itself is never returned. team_notes are the newest dated notes assistants added; team_notes_by_people counts the ones people wrote, which are read in ReplenishRadar. Payment terms and the minimum order value need a key that includes costs.",
       "category": "read",
       "capability": "read",
       "inputSchema": {
@@ -2597,6 +2597,91 @@
       }
     },
     {
+      "name": "rr_get_amazon_send_readiness",
+      "description": "Check whether products, or an existing transfer, are ready to be sent to Amazon, and what is in the way. Read only: nothing is changed and nothing is sent to Amazon. Ask it before creating a transfer that will go to Amazon, because on some routes creating one holds the stock, and again before a send is started. Send either items with from_location_id or from_location_name, or one transfer. can_send true means nothing is in the way; for items the transfer and its boxes still have to be made. can_send null means part could not be read, named in could_not_read, so do not tell the person it is ready. Each entry in blockers says who_fixes it (seller, person_in_app, amazon or nobody) and, where there is one, next_step. products gives each one's Amazon listing (one, none, two_or_more, batch or owned_by_another_product), seller SKU, ASIN, FNSKU, units at the origin, the expiry dates and lots its box lines need and who labels it. Also the ship-from address and contact, whether the route holds stock, and the saved box sizes. A null means not known: never read it as zero, none or fine.",
+      "category": "read",
+      "capability": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 200,
+            "description": "Products and units to send. Leave out when naming a transfer.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sku": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "sku",
+                "quantity"
+              ]
+            }
+          },
+          "from_location_id": {
+            "type": "string",
+            "description": "With items: from rr_list_locations. Use this or from_location_name."
+          },
+          "from_location_name": {
+            "type": "string",
+            "description": "With items: the name of the location the goods leave."
+          },
+          "to_location_id": {
+            "type": "string",
+            "description": "With items: the Amazon destination. Needed only when there is more than one."
+          },
+          "to_location_name": {
+            "type": "string",
+            "description": "With items: the Amazon destination by name."
+          },
+          "transfer": {
+            "type": "string",
+            "description": "The transfer number, for example TRF-0042, or its id from rr_list_transfers."
+          }
+        },
+        "required": []
+      },
+      "annotations": {
+        "title": "Ready to send to Amazon",
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rr_get_send_to_amazon",
+      "description": "Follow a shipment to Amazon for one transfer: what is happening, who it waits on and what to do next. Read only: nothing is changed and Amazon is not asked. Nothing is pushed to you, so when the answer waits on Amazon, tell the person to ask again later instead of calling in a loop. waiting_on is amazon, seller, person_in_app or nobody. next_step is a tool with its arguments, or a page where a person acts; null means there is nothing to do now. check_again_after_seconds says how soon asking again is worth it. booked true means Amazon has booked it, not that the boxes have left. Also returns the saved boxes with layout_version (identical boxes counted together) and what they should hold, the reasons Amazon gave and the products it refused, packing options, the cost options at the approval step, the approval and Amazon's shipments. next_step says who approves the cost: a person on the page given, or this connection where the store allows it. A null means not known or not there yet, and could_not_read names what failed to read: never report either as fine. Costs are left out, with prices_hidden true, when the connection does not include costs.",
+      "category": "read",
+      "capability": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "transfer": {
+            "type": "string",
+            "description": "The transfer number, for example TRF-0042, or its id from rr_list_transfers."
+          }
+        },
+        "required": [
+          "transfer"
+        ]
+      },
+      "annotations": {
+        "title": "Follow a shipment to Amazon",
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
       "name": "rr_create_purchase_order",
       "description": "Create a draft purchase order for a supplier. The order is always a draft: an agent cannot create an approved or sent order. Approval is requested with rr_request_purchase_order_approval, and an order must be approved before it can be sent. Given action_id, the new order is linked to that recommendation unless it is already linked to an order that is not cancelled or dismissed. Returns the new order and its items_added count. With preview true it saves nothing and returns the order as it would be. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless that order is gone; change the notes to order the same twice.",
       "category": "write",
@@ -2888,7 +2973,7 @@
     },
     {
       "name": "rr_request_purchase_order_approval",
-      "description": "Ask a manager to approve a draft/review PO. The request expires in 15 minutes and is approved in ReplenishRadar after signing in, not by a link. Use BEFORE rr_send_purchase_order - sending without approval will fail. Supersedes any prior pending request. While one is open, wait: approval_request in rr_get_purchase_order_progress says who it waits on and when it lapses. withdraw: true takes back the request this same connection made, lapsed or not, and leaves the order as it was; it is refused for someone else's request and for an approved order. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing while the request is open. A withdraw runs each time, and a second one changes nothing.",
+      "description": "Ask a manager to approve a draft/review PO. The request expires in 15 minutes and is approved in ReplenishRadar after signing in, not by a link. Use BEFORE rr_send_purchase_order - sending without approval will fail. Supersedes any prior pending request. While one is open, wait: approval_request in rr_get_purchase_order_progress says who it waits on and when it lapses. withdraw: true takes back the request this same connection made, lapsed or not, and leaves the order as it was; it is refused for someone else's request and for an approved order. message_to_supplier is a short message for the order email: the approver reads it, and rr_send_purchase_order then sends it. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing while the request is open. A withdraw runs each time, and a second one changes nothing.",
       "category": "write",
       "capability": "basic_write",
       "toolGroup": "purchase_orders",
@@ -2902,6 +2987,11 @@
           "message": {
             "type": "string",
             "description": "Optional context for the approver."
+          },
+          "message_to_supplier": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "A short message for the supplier, set above the order in its email. The approver sees it and approves it with the order. No web or email address and no bank details. Left out keeps the one already saved; an empty string removes it."
           },
           "withdraw": {
             "type": "boolean",
@@ -2922,7 +3012,7 @@
     },
     {
       "name": "rr_send_purchase_order",
-      "description": "Send an approved PO: marks it sent (status='sent', sent_at=now) and emails the supplier the PO packet at the supplier's contact on file. Will fail if status is not 'approved': the refusal says whether an approval request is already open (then wait, do not ask again), lapsed, or absent (then use rr_request_purchase_order_approval) - and when no person approved it in ReplenishRadar (Shopify Flow did, or it was approved before approvals saved the supplier's copy): a person sends that one from its page. The response's delivery and supplier_delivery_status say what happened to the email, one of six values: pending (being sent), emailed, partial (some recipients only), queued (will send after the recipient's quiet hours), unknown (could not confirm, check with the supplier before resending) or failed. Calling it again on a sent PO sends nothing. To email an already-sent PO's supplier again, pass resend: true: a failed email, or the recipients a partial one missed, are sent again; when the supplier may already have it (emailed or unknown) nothing is sent unless confirm_possible_duplicate is also true, so check with the user first; while queued or pending a resend is refused. The email says the standard sentence, or on a resend the words a person typed for the last one. It takes no words from you: to add a message, the seller sends the order from its page in ReplenishRadar. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the supplier email did not go out.",
+      "description": "Send an approved PO: marks it sent and emails the PO packet to the supplier's contact on file. The email carries a link the supplier can confirm the order with. Will fail if status is not 'approved': the refusal says whether an approval request is already open (then wait, do not ask again), lapsed, or absent (then use rr_request_purchase_order_approval) - and when no person approved it in ReplenishRadar (Shopify Flow did, or it was approved before approvals saved the supplier's copy): a person sends that one from its page. The response's delivery and supplier_delivery_status say what happened to the email: pending (being sent), emailed, partial (some recipients only), queued (will send after the recipient's quiet hours), unknown (could not confirm, check with the supplier before resending) or failed. Calling it again on a sent PO sends nothing. To email a sent PO again, pass resend: true: a failed email, or the recipients a partial one missed, are sent again; when the supplier may already have it (emailed or unknown) nothing is sent unless confirm_possible_duplicate is also true, so check with the user first; while queued or pending a resend is refused. The email says the message approved with the order, or the standard sentence, or on a resend the words a person typed for the last one. It takes no words here: give message_to_supplier to rr_request_purchase_order_approval, before the order is approved. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the supplier email did not go out.",
       "category": "write",
       "capability": "sensitive_write",
       "toolGroup": "supplier_response",
@@ -2986,7 +3076,7 @@
     },
     {
       "name": "rr_record_proforma_invoice",
-      "description": "Record a supplier's proforma invoice (PI) on a purchase order: its number, date, total and payment terms. A sent or confirmed order moves to pi_received; one already at pi_received has its PI details updated; any other status is refused. Send only the fields the seller gave you.",
+      "description": "Record a supplier's proforma invoice (PI) on a purchase order. Before the order is sent it is compared with the order and changes nothing on it: send the invoice's lines, charges and deductions, or the document_id of its attached Excel or CSV file, and the answer lists every difference (a price, a quantity, a charge with no label, a supplier credit not taken off). Read a PDF yourself and send its lines. answers notes accepted or disputed on a difference; the approver still sees it until a person accepts it. On a sent or confirmed order the number, date, total and terms move it to pi_received; at pi_received they are updated; with only po_id the proforma already compared is saved. Send only what the seller or the file gave you. Comparing needs a connection that includes costs.",
       "category": "write",
       "capability": "basic_write",
       "toolGroup": "purchase_orders",
@@ -3009,9 +3099,125 @@
             "type": "number",
             "description": "The invoice total."
           },
+          "currency": {
+            "type": "string",
+            "description": "The invoice's currency, three letters, when it is compared."
+          },
+          "document_id": {
+            "type": "string",
+            "description": "The invoice's file on this order, from rr_list_purchase_order_documents. An Excel or CSV file is read when lines are left out."
+          },
+          "lines": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "Every product line of the invoice, as it is written there.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sku": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "number"
+                },
+                "unit_price": {
+                  "type": "number"
+                },
+                "amount": {
+                  "type": "number",
+                  "description": "The line's total as written, when it is."
+                }
+              },
+              "required": [
+                "quantity",
+                "unit_price"
+              ]
+            }
+          },
+          "charges": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "What the invoice adds beside its products: freight, a mould fee, an amount with no label.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "description": "As written. Leave it out when the invoice gives none."
+                },
+                "amount": {
+                  "type": "number"
+                },
+                "quantity": {
+                  "type": "number"
+                },
+                "unit_price": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "amount"
+              ]
+            }
+          },
+          "deductions": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "What it takes off, such as a credit. Not deposits.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number",
+                  "description": "Above zero."
+                }
+              },
+              "required": [
+                "amount"
+              ]
+            }
+          },
+          "answers": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "The seller's answers to differences.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "difference_id": {
+                  "type": "string"
+                },
+                "answer": {
+                  "type": "string",
+                  "enum": [
+                    "accepted",
+                    "disputed"
+                  ]
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "difference_id",
+                "answer"
+              ]
+            }
+          },
+          "replace": {
+            "type": "boolean",
+            "description": "True lets the compared proforma change details already saved on a sent order. Ask the seller first."
+          },
           "pi_terms": {
             "type": "object",
-            "description": "The payment terms as a JSON object under 4 KB, for example {\"deposit_pct\": 30, \"balance\": \"on shipment\"}."
+            "description": "The payment terms as a JSON object under 4 KB, for example {\"deposit_pct\": 30, \"balance\": \"on shipment\"}. payment_terms, as text, is kept when it is compared."
           }
         },
         "required": [
@@ -3028,7 +3234,7 @@
     },
     {
       "name": "rr_record_purchase_order_payment",
-      "description": "Record a payment the seller has already made to a supplier for a purchase order: a deposit, a balance or the full amount. It moves no money. The supplier is emailed only when notify_supplier is true: a link showing the order's payments, asking whether this one arrived, sent only to an address a person confirmed and while the store lets assistants email suppliers (the payment is recorded either way). An amount already recorded on the order is refused until the seller says it is another payment. A balance or full payment can wait for a matched supplier invoice; rr_get_purchase_order_payments says so beforehand. Needs a connection that includes costs. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing.",
+      "description": "Record a payment the seller has already made to a supplier for a purchase order: a deposit, a balance or the full amount. It moves no money. The supplier is emailed only when notify_supplier is true: a link showing the order's payments, asking whether this one arrived, sent only to an address a person confirmed and while the store lets assistants email suppliers (the payment is recorded either way). An amount already recorded or scheduled on the order is refused until the seller says it is another payment. A balance or full payment can wait for a matched supplier invoice or a proforma whose differences are all accepted; rr_get_purchase_order_payments says so beforehand, so do not record it as a deposit instead. status scheduled keeps a payment that is set up and has not left: the order does not count it as paid until rr_update_purchase_order_payment marks it paid. receipt_document_id attaches the bank receipt; the supplier sees it only after a person shows it from the order's Money tab. Needs a connection that includes costs. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless that scheduled payment was cancelled.",
       "category": "write",
       "capability": "sensitive_write",
       "toolGroup": "purchase_orders",
@@ -3065,13 +3271,30 @@
             ],
             "description": "How it was paid."
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "scheduled"
+            ],
+            "description": "paid (the default) once the money left. scheduled while it is only set up at the bank."
+          },
           "paid_on": {
             "type": "string",
-            "description": "The day it was paid, YYYY-MM-DD. Today when left out."
+            "description": "The day it was paid, YYYY-MM-DD. Today when left out. For a scheduled payment, required: the day it goes out."
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 36,
+            "description": "The bank's own reference for the payment, one word such as 12067508012 or TT-5519. The supplier can read it. Never an account number."
           },
           "note": {
             "type": "string",
-            "description": "Context to keep with the payment."
+            "description": "Context to keep with the payment. The supplier does not see it."
+          },
+          "receipt_document_id": {
+            "type": "string",
+            "description": "The bank receipt's file, attached to this order first as document_type receipt (rr_get_purchase_order_upload_link)."
           },
           "currency": {
             "type": "string",
@@ -3102,6 +3325,105 @@
         "readOnlyHint": false,
         "openWorldHint": true,
         "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "rr_update_purchase_order_payment",
+      "description": "Follow up a payment on a purchase order. mark_paid: a scheduled payment has left the bank; it becomes a recorded payment. cancel: a scheduled payment is called off here, which stops nothing at the bank. add_reference and attach_receipt: give a payment the bank reference or the receipt it was recorded without; one already there is kept. It moves no money and emails nobody. Needs a connection that includes costs.",
+      "category": "write",
+      "capability": "sensitive_write",
+      "toolGroup": "purchase_orders",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "po_id": {
+            "type": "string",
+            "description": "The purchase order id or its PO number, for example REV-PO-002."
+          },
+          "payment_id": {
+            "type": "string",
+            "description": "The payment's id, from payments or scheduled_payments in rr_get_purchase_order_payments."
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "mark_paid",
+              "cancel",
+              "add_reference",
+              "attach_receipt"
+            ],
+            "description": "What to do."
+          },
+          "paid_on": {
+            "type": "string",
+            "description": "With mark_paid, required: the day it left, YYYY-MM-DD."
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "With mark_paid: what left, when a fee made it less than was scheduled."
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 36,
+            "description": "With add_reference or mark_paid: the bank's own reference, one word. The supplier can read it. Never an account number."
+          },
+          "receipt_document_id": {
+            "type": "string",
+            "description": "With attach_receipt or mark_paid: a file attached to this order as document_type receipt. The supplier sees it only after a person shows it."
+          },
+          "not_a_repeat_of": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "description": "With mark_paid, only after the seller confirms a payment of the same amount recorded since is another one: its id."
+          }
+        },
+        "required": [
+          "po_id",
+          "payment_id",
+          "action"
+        ]
+      },
+      "annotations": {
+        "title": "Update order payment",
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rr_ask_supplier_about_payment",
+      "description": "Email a supplier to ask whether one recorded payment arrived, for example some days after an international wire. ReplenishRadar writes the email: a link showing the order's payments (amounts, dates and references, nothing about the items). It goes only to an address a person confirmed, once in 24 hours for one payment, and counts toward the 25 supplier emails a day assistants may send. Not for a payment that is only scheduled, or one the supplier already answered. Ask the seller first. Needs a connection that includes costs.",
+      "category": "write",
+      "capability": "sensitive_write",
+      "toolGroup": "purchase_orders",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "po_id": {
+            "type": "string",
+            "description": "The purchase order id or its PO number, for example REV-PO-002."
+          },
+          "payment_id": {
+            "type": "string",
+            "description": "The payment's id, from payments in rr_get_purchase_order_payments."
+          }
+        },
+        "required": [
+          "po_id",
+          "payment_id"
+        ]
+      },
+      "annotations": {
+        "title": "Ask supplier about payment",
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": true,
         "idempotentHint": false
       }
     },
@@ -3469,7 +3791,7 @@
           },
           "document_type": {
             "type": "string",
-            "description": "What the file is.",
+            "description": "What the file is. pi is a proforma invoice, only on an order not sent yet.",
             "enum": [
               "awb",
               "bol",
@@ -3478,6 +3800,7 @@
               "invoice",
               "other",
               "packing_list",
+              "pi",
               "po",
               "receipt"
             ]
@@ -3555,7 +3878,7 @@
     },
     {
       "name": "rr_email_supplier_quote_request",
-      "description": "Email a supplier a request for a quote on a draft or suggested purchase order. The email uses fixed words and carries a private link the supplier answers through; it goes to the supplier's contact on file, and only when a person has confirmed that address. Refused until a person has chosen Ask for prices on the order in ReplenishRadar: the page shows the products as that person saw them. Assistants may ask for a quote on one order 3 times in total, and not within 72 hours of another email about the same order. The daily limits are shared with reminders: 3 supplier emails to one supplier and 25 for the store in 24 hours. Replies go to a person's inbox, which the answer names. Call it with preview: true first: that sends nothing and says whether a send would work and what it would do. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the email did not go out. Later it is a new request.",
+      "description": "Email a supplier a request for a quote on a draft or suggested purchase order. The email uses fixed words and carries a private link the supplier answers through; it goes to the supplier's contact on file, and only when a person has confirmed that address. Refused until a person has chosen Ask for prices on the order in ReplenishRadar: the page shows the products as that person saw them. Assistants may ask for a quote on one order 3 times in total, and not within 72 hours of another email about the same order. Daily limits: 3 to one supplier with reminders; 25 for the store with resends and payment questions too. Replies go to a person's inbox, which the answer names. Call it with preview: true first: that sends nothing and says whether a send would work and what it would do. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the email did not go out. Later it is a new request.",
       "category": "write",
       "capability": "sensitive_write",
       "toolGroup": "purchase_orders",
@@ -3590,7 +3913,7 @@
     },
     {
       "name": "rr_remind_supplier",
-      "description": "Remind a supplier of the one step they owe on a purchase order that ReplenishRadar emailed to them: an answer to the order, when the goods will be ready, or the shipment and its tracking. ReplenishRadar chooses the step and the words. The email carries a private link to the page that records the step and goes only to an address a person has confirmed. Refused unless a person approved the order in ReplenishRadar. It never asks about a payment. A reminder can go 3 days after an order was emailed with no answer, once the order's expected date has passed, or 7 days after the goods' recorded ready date; not within 72 hours of another email about the order, 3 times for one step, and within the daily limits shared with requests for quotes (3 to one supplier and 25 for the store in 24 hours). Replies go to a person's inbox, which the answer names. Call it with preview: true first: that sends nothing and says which step is owed, whether a send would work and when one could. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the email did not go out. Later it is a new request.",
+      "description": "Remind a supplier of the one step they owe on a purchase order that ReplenishRadar emailed to them: an answer to the order, when the goods will be ready, or the shipment and its tracking. ReplenishRadar chooses the step and the words. The email carries a private link to the page that records the step and goes only to an address a person has confirmed. Refused unless a person approved the order in ReplenishRadar. It never asks about a payment. A reminder can go 3 days after an order was emailed with no answer, once the order's expected date has passed, or 7 days after the goods' recorded ready date; not within 72 hours of another email about the order, 3 times for one step, and daily 3 to one supplier with requests for quotes and 25 for the store with resends and payment questions. Replies go to a person's inbox, which the answer names. Call it with preview: true first: that sends nothing and says which step is owed, whether a send would work and when one could. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing, unless the email did not go out. Later it is a new request.",
       "category": "write",
       "capability": "sensitive_write",
       "toolGroup": "purchase_orders",
@@ -3625,7 +3948,7 @@
     },
     {
       "name": "rr_read_supplier_quote",
-      "description": "Read the quote spreadsheet a supplier filled in, once it is attached to the order (rr_get_purchase_order_upload_link attaches one). Without save it changes nothing: it answers with each line's price, the freight, lead time and currency, the rows it could not read (problems) and the lines with no price (unpriced). With save true it becomes the supplier's reply, for a person to accept in ReplenishRadar; the order does not change. If a save is refused because a reply is already waiting, it may be the one you saved: check rr_list_supplier_replies. Works on a draft or approved order, with the spreadsheet rr_get_purchase_order_pdf makes. Needs a connection that includes costs.",
+      "description": "Read a spreadsheet a supplier sent, once it is attached to the order (rr_get_purchase_order_upload_link attaches one): the quote spreadsheet ReplenishRadar makes, or a proforma invoice in the supplier's own Excel or CSV layout. Their own layout answers format supplier and is compared with the order: proforma_review lists every difference, and save keeps it on the order, as rr_record_proforma_invoice does. For the quote spreadsheet, without save it changes nothing: it answers with each line's price, the freight, lead time and currency, the rows it could not read (problems) and the lines with no price (unpriced). With save true it becomes the supplier's reply, for a person to accept in ReplenishRadar; the order does not change. If a save is refused because a reply is already waiting, it may be the one you saved: check rr_list_supplier_replies. The quote spreadsheet works on a draft or approved order. Needs a connection that includes costs.",
       "category": "write",
       "capability": "sensitive_write",
       "toolGroup": "purchase_orders",
@@ -4341,7 +4664,7 @@
     },
     {
       "name": "rr_update_supplier",
-      "description": "Correct a supplier's lead time or order minimums. Send only what changes. With preview true nothing is saved and the answer shows before and after. Orders already created keep their dates and quantities; suggestions follow the new values the next time they are worked out. timing_notes says when planning will not use the new lead time at once, or when some products have their own. Refused for a supplier whose orders send themselves: a person changes that one in ReplenishRadar. The steps a supplier's orders go through are set with rr_set_order_stages. Needs the manager role. minimum_order_value needs a key that includes costs.",
+      "description": "Update what is known about one supplier. Three kinds of thing, each optional. (1) lead_time_days and the three minimums are saved at once: orders already created keep their dates and quantities, timing_notes says when planning will not use a new lead time at once, and they are refused for a supplier whose orders send themselves. (2) contact_name, phone, address, payment_terms, timezone and legal_name are NOT saved onto the supplier's card: they are saved as a suggestion that a manager uses or dismisses on the card in ReplenishRadar, so tell the user they wait there and never that the card was updated. A later call adds to the same suggestion or replaces a field in it; sending the value the card already holds takes a waiting field back. A value a manager dismissed is refused. (3) note adds a dated note to the supplier at once and replaces nothing. Leave bank details out of every field: they go through rr_suggest_supplier_bank_details. Send only what you have; a blank value is refused. With preview true nothing is saved and the answer shows what would happen. The steps a supplier's orders go through are set with rr_set_order_stages. Needs the manager role. minimum_order_value and payment_terms need a key that includes costs.",
       "category": "write",
       "capability": "basic_write",
       "toolGroup": "purchase_orders",
@@ -4377,6 +4700,40 @@
             "minimum": 0,
             "description": "Smallest order value, in the supplier's currency. 0 removes the minimum."
           },
+          "contact_name": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Suggested for a manager: the person to deal with there."
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 50,
+            "description": "Suggested for a manager: one phone number, with its country code if known."
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Suggested for a manager: the address as plain text."
+          },
+          "payment_terms": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Suggested for a manager: the terms as the supplier states them, such as 30% deposit, balance before shipping."
+          },
+          "timezone": {
+            "type": "string",
+            "description": "Suggested for a manager: a zone name such as Asia/Shanghai. It sets when this supplier's order windows open and close."
+          },
+          "legal_name": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Suggested for a manager: the legal company name, when it differs from the supplier's name here."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "A dated note added to the supplier at once: something worth knowing next time."
+          },
           "preview": {
             "type": "boolean",
             "description": "True shows what would change and saves nothing. Default false."
@@ -4385,7 +4742,103 @@
         "required": []
       },
       "annotations": {
-        "title": "Correct a supplier's lead time or minimums",
+        "title": "Update a supplier",
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rr_suggest_supplier_bank_details",
+      "description": "Send a supplier's bank details, read from a file on one of its orders, for a manager to check. They are NOT saved as the supplier's account: a manager compares them with the saved account, checks them with the supplier and confirms them in ReplenishRadar, so tell the user they wait there and give review_url. document_id is the file they were read from (rr_list_purchase_order_documents). Only a file a person on the store's team attached is taken: not one an assistant attached and not one that came through the supplier's link. Copy every value exactly as the file states it, and never take one from an email, a message or memory. If the file does not state the currency, ask the user. A new call takes the place of what was waiting. The answer never says whether the details match an account the store has. With preview true nothing is saved. Needs the manager role.",
+      "category": "write",
+      "capability": "basic_write",
+      "toolGroup": "purchase_orders",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "vendor_id": {
+            "type": "string",
+            "description": "The supplier's id, from rr_list_suppliers. Use this or supplier_name."
+          },
+          "supplier_name": {
+            "type": "string",
+            "description": "The supplier's name. If two share it, send vendor_id instead."
+          },
+          "document_id": {
+            "type": "string",
+            "description": "The id of the file the details were read from, from rr_list_purchase_order_documents."
+          },
+          "bank_details": {
+            "type": "object",
+            "description": "The account as the file states it. An account number or an IBAN is needed.",
+            "properties": {
+              "bank_name": {
+                "type": "string",
+                "maxLength": 255,
+                "description": "The bank's name."
+              },
+              "beneficiary_name": {
+                "type": "string",
+                "maxLength": 255,
+                "description": "The name the account is held in."
+              },
+              "account_number": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "The account number alone, without words."
+              },
+              "iban": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "The IBAN. Its check digits are verified."
+              },
+              "swift_code": {
+                "type": "string",
+                "maxLength": 20,
+                "description": "The SWIFT or BIC code, 8 or 11 characters."
+              },
+              "routing_number": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "The routing number or sort code, if there is one."
+              },
+              "currency": {
+                "type": "string",
+                "maxLength": 10,
+                "description": "The account's currency as a three-letter code."
+              },
+              "bank_address": {
+                "type": "string",
+                "maxLength": 500,
+                "description": "The bank's address, if the file has it."
+              },
+              "beneficiary_address": {
+                "type": "string",
+                "maxLength": 500,
+                "description": "The beneficiary's address, if the file has it."
+              }
+            },
+            "required": [
+              "bank_name",
+              "beneficiary_name",
+              "currency"
+            ],
+            "additionalProperties": false
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "True checks the details and the file and saves nothing. Default false."
+          }
+        },
+        "required": [
+          "document_id",
+          "bank_details"
+        ]
+      },
+      "annotations": {
+        "title": "Suggest a supplier's bank details",
         "readOnlyHint": false,
         "openWorldHint": false,
         "destructiveHint": true,
@@ -4473,7 +4926,7 @@
     },
     {
       "name": "rr_create_supplier",
-      "description": "Add one supplier; check rr_list_suppliers first. For one that exists, rr_update_supplier changes lead time and minimums, and its other details are on the supplier's card in ReplenishRadar. If the name or email domain looks like a supplier the store already has, nothing is saved: needs_answer is true and similar_suppliers lists them. Ask the seller, and only if it is a different one call again with different_from_similar true. With preview true nothing is saved. Leave lead_time_days out when nobody has said: it stays unconfirmed, never guessed. The store's plan limits how many suppliers there can be. Needs the manager role. payment_terms and minimum_order_value need a connection with costs. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing.",
+      "description": "Add one supplier; check rr_list_suppliers first. For one that exists, rr_update_supplier changes lead time and minimums, suggests its other details for a manager and adds notes. Leave bank details out of every field: rr_suggest_supplier_bank_details takes those. If the name or email domain looks like a supplier the store already has, nothing is saved: needs_answer is true and similar_suppliers lists them. Ask the seller, and only if it is a different one call again with different_from_similar true. With preview true nothing is saved. Leave lead_time_days out when nobody has said: it stays unconfirmed, never guessed. The store's plan limits how many suppliers there can be. Needs the manager role. payment_terms and minimum_order_value need a connection with costs. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing.",
       "category": "write",
       "capability": "basic_write",
       "toolGroup": "purchase_orders",
@@ -5003,7 +5456,7 @@
     },
     {
       "name": "rr_create_transfer",
-      "description": "Create a draft transfer of stock between two locations that the seller asks for. No stock moves and nothing is reserved or shipped: a person ships it in ReplenishRadar. A quantity above what the source has is refused. Some Amazon routes need a signed-in person and are refused. In a preview transfer.id and number are null. For a transfer ReplenishRadar already suggested, use the recommendation tools instead. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing while that draft is open; change the notes to move the same again.",
+      "description": "Create a draft transfer of stock between two locations that the seller asks for. No stock moves. On some routes to Amazon the units are held at the origin from now until the boxes are handed to the carrier or the transfer is cancelled; transfer.holds_stock says so. A quantity above what the source has is refused. In a preview transfer.id and number are null. For a transfer ReplenishRadar already suggested, use the recommendation tools instead. An identical repeat within 10 minutes returns the first result (already_done) and changes nothing while that draft is open; change the notes to move the same again.",
       "category": "write",
       "capability": "basic_write",
       "toolGroup": "stock_mutation",
@@ -5066,6 +5519,56 @@
         "openWorldHint": false,
         "destructiveHint": false,
         "idempotentHint": false
+      }
+    },
+    {
+      "name": "rr_change_transfer",
+      "description": "Take products off a transfer that has not left, or cancel it. Either frees the stock it held. Units already in boxes come out of them. Refused while a send to Amazon is under way: cancel that first. On a transfer that holds stock, products cannot be taken off once Amazon has accepted its boxes: cancel it and create a new one. Use this, not a second transfer, when Amazon refuses a product. left is what stays on the transfer.",
+      "category": "write",
+      "capability": "basic_write",
+      "toolGroup": "stock_mutation",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "transfer": {
+            "type": "string",
+            "description": "The transfer number, for example TRF-0042, or its id from rr_list_transfers."
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "remove_products",
+              "cancel"
+            ]
+          },
+          "skus": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string"
+            },
+            "description": "remove_products only: the products to take off."
+          },
+          "reason": {
+            "type": "string",
+            "description": "cancel only: why, kept with the transfer where it can be."
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "True shows what would happen and saves nothing. Default false."
+          }
+        },
+        "required": [
+          "transfer",
+          "action"
+        ]
+      },
+      "annotations": {
+        "title": "Change or cancel a transfer",
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true
       }
     },
     {
@@ -5271,7 +5774,7 @@
     },
     {
       "name": "rr_remove_purchase_order_document",
-      "description": "Shows which file would be removed from an order. Only a person can remove it on the order's Documents tab in ReplenishRadar. Never pass save true.",
+      "description": "Delete one file this same connection attached to a purchase order, for example a test upload. Without save true nothing changes and the answer shows whether it could: allowed false means saving would be refused, and refusal says why. A file a person or the supplier added, one attached more than 7 days ago and one something on the order uses are deleted only by a person, on the order's Files tab. A deleted file cannot be brought back.",
       "category": "write",
       "capability": "basic_write",
       "toolGroup": "purchase_orders",
@@ -5288,10 +5791,7 @@
           },
           "save": {
             "type": "boolean",
-            "enum": [
-              false
-            ],
-            "description": "Preview only. A person removes files in the app."
+            "description": "Only true saves. Otherwise the answer shows what would happen. Default false."
           }
         },
         "required": [
@@ -5300,10 +5800,10 @@
         ]
       },
       "annotations": {
-        "title": "Preview file removal from an order",
-        "readOnlyHint": true,
+        "title": "Remove file from an order",
+        "readOnlyHint": false,
         "openWorldHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true
       }
     },
@@ -5367,7 +5867,7 @@
     },
     {
       "name": "rr_import_records",
-      "description": "Import CSV text. Without save true nothing is saved and the answer counts what would be created, updated and unchanged. A file saves whole or not at all; refused names bad rows by line. Blank cells change nothing; moq_per_sku 0 says no minimum. Columns. suppliers: name, email, contact_name, phone, lead_time_days, moq_per_sku, min_order_value, min_order_qty, casepack_qty, increment_qty, currency, notes. A person sets payment terms in the app. supplier_terms (per supplier and product): vendor_name, sku, vendor_part_number (needed when new), pack_size, moq, order_multiple, default_unit_cost, lead_time_days. products (adds new ones only): sku, name. opening_stock: location, sku, quantity; a manager confirms it at review_url before stock changes, and a new file for a place replaces a waiting one. Cost columns need a connection with costs. Rows for a supplier whose orders send themselves are refused. Sending the same file again changes nothing that already matches it.",
+      "description": "Import CSV text. Without save true nothing is saved and the answer counts what would be created, updated and unchanged. A file saves whole or not at all; refused names bad rows by line. Blank cells change nothing; moq_per_sku 0 says no minimum. Columns. suppliers: name, email, contact_name, phone, lead_time_days, moq_per_sku, min_order_value, min_order_qty, casepack_qty, increment_qty, currency, notes. For a supplier already there, a new contact_name or phone is not saved on it: it waits for a manager to use at review_url, and suggested counts those suppliers. A person sets payment terms in the app. supplier_terms (per supplier and product): vendor_name, sku, vendor_part_number (needed when new), pack_size, moq, order_multiple, default_unit_cost, lead_time_days. products (adds new ones only): sku, name. opening_stock: location, sku, quantity; a manager confirms it at review_url before stock changes, and a new file for a place replaces a waiting one. Cost columns need a connection with costs. Rows that change a supplier whose orders send themselves are refused. Sending the same file again changes nothing that already matches it.",
       "category": "write",
       "capability": "basic_write",
       "toolGroup": "action_execution",
@@ -5402,6 +5902,420 @@
         "title": "Import suppliers, products or opening stock",
         "readOnlyHint": false,
         "openWorldHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rr_set_transfer_boxes",
+      "description": "Record how a transfer to Amazon is packed: each box's size, weight and contents. It replaces the whole list, so send every box, not only the ones that changed. When the transfer already has boxes, read them with rr_get_send_to_amazon first and send the layout_version you read; a stale one is refused. A box sent the same as before is kept as it is. Take sizes, weights and contents from the person, never from the product's own size. weight_from is scale only for a number the person read off a scale; do not ask them to agree to a guess, and an estimate never replaces a scale weight. Amazon is not contacted. not_fully_packed names units in no box yet.",
+      "category": "write",
+      "capability": "sensitive_write",
+      "toolGroup": "stock_mutation",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "transfer": {
+            "type": "string",
+            "description": "The transfer number, for example TRF-0042, or its id from rr_list_transfers."
+          },
+          "layout_version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "boxes.layout_version from rr_get_send_to_amazon. Needed when boxes are already recorded."
+          },
+          "boxes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "description": "Every box of the transfer.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 500,
+                  "description": "How many boxes are exactly like this one. Default 1."
+                },
+                "box_size": {
+                  "type": "string",
+                  "description": "The name of a saved box size, from rr_get_amazon_send_readiness. Use this or the three sides."
+                },
+                "length_in": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Inches. Leave out with box_size."
+                },
+                "width_in": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Inches. Leave out with box_size."
+                },
+                "height_in": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Inches. Leave out with box_size."
+                },
+                "weight_lb": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "The weight of the packed box in pounds."
+                },
+                "weight_from": {
+                  "type": "string",
+                  "enum": [
+                    "scale",
+                    "estimate"
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 200,
+                  "description": "What is in one such box.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "sku": {
+                        "type": "string"
+                      },
+                      "quantity": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "expiration": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "YYYY-MM-DD. Needed only when the transfer has this product under several dates or lots."
+                      },
+                      "lot_code": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "As for expiration. Null for both means the units no lot covers."
+                      }
+                    },
+                    "required": [
+                      "sku",
+                      "quantity"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "weight_lb",
+                "weight_from",
+                "items"
+              ]
+            }
+          }
+        },
+        "required": [
+          "transfer",
+          "boxes"
+        ]
+      },
+      "annotations": {
+        "title": "Record a transfer's boxes",
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rr_send_transfer_to_amazon",
+      "description": "Start sending a transfer to Amazon. Amazon makes the shipment plan, takes the boxes and works out its prices; nothing is booked or charged until a price is approved. Every unit must be in a box with a scale weight first. Call it only when the person says to send and gives the date. It carries on by itself after this answer: follow it with rr_get_send_to_amazon. If a send is already under way it starts nothing and says for which date that one is.",
+      "category": "write",
+      "capability": "sensitive_write",
+      "toolGroup": "stock_mutation",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "transfer": {
+            "type": "string",
+            "description": "The transfer number, for example TRF-0042, or its id from rr_list_transfers."
+          },
+          "ready_to_ship_date": {
+            "type": "string",
+            "description": "The day the boxes will be ready to leave, as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "transfer",
+          "ready_to_ship_date"
+        ]
+      },
+      "annotations": {
+        "title": "Send a transfer to Amazon",
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rr_answer_send_to_amazon",
+      "description": "Answer what a send to Amazon is waiting for, when rr_get_send_to_amazon names this tool. answer packing_option chooses one of the ways Amazon offers to pack, which the person picks. check_again has Amazon looked at again after the person put right what stopped it. pickup_contact gives the name, phone and email of whoever hands the boxes over. It never approves a price.",
+      "category": "write",
+      "capability": "sensitive_write",
+      "toolGroup": "stock_mutation",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "transfer": {
+            "type": "string",
+            "description": "The transfer number, for example TRF-0042, or its id from rr_list_transfers."
+          },
+          "send_id": {
+            "type": "string",
+            "description": "send_id from rr_get_send_to_amazon: the send this was decided on. Refused when a newer one has started."
+          },
+          "answer": {
+            "type": "string",
+            "enum": [
+              "packing_option",
+              "check_again",
+              "pickup_contact"
+            ]
+          },
+          "packing_option_id": {
+            "type": "string",
+            "description": "packing_option only: the id from packing_options."
+          },
+          "contact_name": {
+            "type": "string",
+            "description": "pickup_contact only."
+          },
+          "contact_phone": {
+            "type": "string",
+            "description": "pickup_contact only."
+          },
+          "contact_email": {
+            "type": "string",
+            "description": "pickup_contact only."
+          }
+        },
+        "required": [
+          "transfer",
+          "send_id",
+          "answer"
+        ]
+      },
+      "annotations": {
+        "title": "Answer a question about a send",
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rr_change_send_date",
+      "description": "Change the day the boxes of a send to Amazon will be ready, or set it again to get new prices when the old ones ran out. It works once Amazon is pricing the shipment; before that, cancel and send again. An approval you made is taken back with the old prices. Amazon is asked for new prices, and the earlier ones are gone. Refused once somebody else has approved a price: a person takes that back on the transfer's page. The same date while its prices still stand changes nothing.",
+      "category": "write",
+      "capability": "sensitive_write",
+      "toolGroup": "stock_mutation",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "transfer": {
+            "type": "string",
+            "description": "The transfer number, for example TRF-0042, or its id from rr_list_transfers."
+          },
+          "send_id": {
+            "type": "string",
+            "description": "send_id from rr_get_send_to_amazon: the send this was decided on. Refused when a newer one has started."
+          },
+          "ready_to_ship_date": {
+            "type": "string",
+            "description": "The day the boxes will be ready to leave, as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "transfer",
+          "send_id",
+          "ready_to_ship_date"
+        ]
+      },
+      "annotations": {
+        "title": "Change a send's ship date",
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": true,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "rr_approve_amazon_shipping",
+      "description": "Approve one of Amazon's shipping prices for a send. This spends money: Amazon books the shipment next and charges the account. Call it only when the person has seen the total and said yes to it, or told you beforehand to approve. The store has to allow assistants to approve; otherwise a person does it on the transfer's page, and next_step of rr_get_send_to_amazon says which. Send the option's placement_option_id, fingerprint and total, and contents_version, as that read shows them now; when any has changed the call is refused and nothing is approved. To change to another option before Amazon starts booking, name your own earlier approval in replaces_approval_id. A person's approval is never replaced.",
+      "category": "write",
+      "capability": "sensitive_write",
+      "toolGroup": "stock_mutation",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "transfer": {
+            "type": "string",
+            "description": "The transfer number, for example TRF-0042, or its id from rr_list_transfers."
+          },
+          "send_id": {
+            "type": "string",
+            "description": "send_id from rr_get_send_to_amazon: the send this was decided on. Refused when a newer one has started."
+          },
+          "placement_option_id": {
+            "type": "string",
+            "description": "The id of the option the person agreed to, as rr_get_send_to_amazon lists it."
+          },
+          "fingerprint": {
+            "type": "string",
+            "description": "The same option's fingerprint. It stands for the exact figures shown."
+          },
+          "contents_version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "contents_version, listed beside the options."
+          },
+          "total": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The option's total the person agreed to, for example 25.28."
+          },
+          "replaces_approval_id": {
+            "type": "string",
+            "description": "approval.approval_id, only to change your own earlier approval."
+          }
+        },
+        "required": [
+          "transfer",
+          "send_id",
+          "placement_option_id",
+          "fingerprint",
+          "contents_version",
+          "total"
+        ]
+      },
+      "annotations": {
+        "title": "Approve Amazon's shipping cost",
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": true,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rr_cancel_send_to_amazon",
+      "description": "Cancel a send to Amazon. The transfer stays, with its boxes and any stock it holds, and can be sent again; to call the transfer off as well, use rr_change_transfer afterwards. Ask the person first. A send Amazon already booked may still be charged for: Amazon decides that by how soon it is cancelled. The cancel finishes with Amazon after this answer: check rr_get_send_to_amazon before sending again.",
+      "category": "write",
+      "capability": "sensitive_write",
+      "toolGroup": "stock_mutation",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "transfer": {
+            "type": "string",
+            "description": "The transfer number, for example TRF-0042, or its id from rr_list_transfers."
+          },
+          "send_id": {
+            "type": "string",
+            "description": "send_id from rr_get_send_to_amazon: the send this was decided on. Refused when a newer one has started."
+          }
+        },
+        "required": [
+          "transfer",
+          "send_id"
+        ]
+      },
+      "annotations": {
+        "title": "Cancel a send to Amazon",
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": true,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "rr_get_amazon_labels",
+      "description": "Get printable label files as links. kind boxes gives the shipping labels, one sheet for each Amazon shipment, once Amazon has booked it: each box needs the label from its own shipment's sheet. kind products gives the barcode labels for the units, once the send has started, leaving out products that need none. Each link stops working after expires_in_seconds; ask again for a new one. problem says why a shipment has no file. Anyone with a link can open it, so give it only to the person.",
+      "category": "write",
+      "capability": "sensitive_write",
+      "toolGroup": "stock_mutation",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "transfer": {
+            "type": "string",
+            "description": "The transfer number, for example TRF-0042, or its id from rr_list_transfers."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "boxes",
+              "products"
+            ]
+          }
+        },
+        "required": [
+          "transfer",
+          "kind"
+        ]
+      },
+      "annotations": {
+        "title": "Get box or product labels",
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false
+      }
+    },
+    {
+      "name": "rr_mark_boxes_handed_over",
+      "description": "Record that the carrier has the boxes of a booked send. Call it only when the person says the carrier took them, never because labels were printed. On a transfer that holds stock the units leave the origin's stock and it cannot be undone here. Send all_boxes true, or box_numbers for some. All leaves out boxes that came back, listed in came_back. refused says why a box could not be marked.",
+      "category": "write",
+      "capability": "sensitive_write",
+      "toolGroup": "stock_mutation",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "transfer": {
+            "type": "string",
+            "description": "The transfer number, for example TRF-0042, or its id from rr_list_transfers."
+          },
+          "send_id": {
+            "type": "string",
+            "description": "send_id from rr_get_send_to_amazon: the send this was decided on. Refused when a newer one has started."
+          },
+          "all_boxes": {
+            "type": "boolean",
+            "description": "True marks every box not yet handed over. Use this or box_numbers."
+          },
+          "box_numbers": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The boxes' numbers, from boxes in rr_get_send_to_amazon."
+          },
+          "left_again": {
+            "type": "boolean",
+            "description": "With box_numbers: true when a box that came back has been picked up again."
+          }
+        },
+        "required": [
+          "transfer",
+          "send_id"
+        ]
+      },
+      "annotations": {
+        "title": "Mark boxes as with the carrier",
+        "readOnlyHint": false,
+        "openWorldHint": true,
         "destructiveHint": true,
         "idempotentHint": true
       }
